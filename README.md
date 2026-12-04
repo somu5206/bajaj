@@ -2,7 +2,15 @@
 
 MediConnect is a React/Vite static site with an India-focused doctor and hospital directory. Doctor names, qualifications, and hospital affiliations are sourced from public Medanta and Narayana Health directories; each doctor card links to its source. Hospital cards open internal MediConnect detail pages and do not navigate to provider websites. MediConnect is not affiliated with or endorsed by those providers.
 
-Hospital photos are bundled locally and attributed on their detail pages: [AIIMS New Delhi](https://commons.wikimedia.org/wiki/File:All_India_Institute_of_Medical_Science_New_Delhi_during_COVID-19_pandemic_in_Delhi_IMG_20210316_092102.jpg) by Sumita Roy Dutta (CC BY-SA 4.0); [Medanta](https://commons.wikimedia.org/wiki/File:The_Prime_Minister,_Dr._Manmohan_Singh_and_the_Chairperson,_National_Advisory_Council,_Smt._Sonia_Gandhi_inquires_about_the_health_of_Shri_V.C._Shukla,_at_Medanta_Hospital,_in_Gurgaon,_Haryana_on_May_26,_2013.jpg) by the Prime Minister's Office, Government of India (GODL-India, 2013; cropped); and [Narayana Health City](https://commons.wikimedia.org/wiki/File:Mazumdar_Shaw_Medical_Center,_Narayana_Health_City,_Bangalore.jpg) by Paliwiki (CC BY-SA 4.0).
+Hospital photos are bundled locally and attributed on their detail pages:
+- [AIIMS New Delhi](https://commons.wikimedia.org/wiki/File:All_India_Institute_of_Medical_Science_New_Delhi_during_COVID-19_pandemic_in_Delhi_IMG_20210316_092102.jpg) by Sumita Roy Dutta (CC BY-SA 4.0).
+- [Medanta](https://commons.wikimedia.org/wiki/File:The_Prime_Minister,_Dr._Manmohan_Singh_and_the_Chairperson,_National_Advisory_Council,_Smt._Sonia_Gandhi_inquires_about_the_health_of_Shri_V.C._Shukla,_at_Medanta_Hospital,_in_Gurgaon,_Haryana_on_May_26,_2013.jpg) by the Prime Minister's Office, Government of India (GODL-India, 2013; cropped).
+- [Narayana Health City](https://commons.wikimedia.org/wiki/File:Mazumdar_Shaw_Medical_Center,_Narayana_Health_City,_Bangalore.jpg) by Paliwiki (CC BY-SA 4.0).
+- [Apollo Proton Cancer Centre](https://commons.wikimedia.org/wiki/File:Apollo_Proton_Cancer_Centre,_Chennai.jpg) by HemanthOS (CC BY-SA 4.0).
+- [Tata Memorial Hospital](https://commons.wikimedia.org/wiki/File:Homi_Bhabha_Block_at_Tata_Memorial_Hospital_Mumbai.jpg) by Reetesh Chaurasia (CC BY-SA 4.0).
+- [Christian Medical College, Vellore](https://commons.wikimedia.org/wiki/File:CMCH_Vellore.JPG) by Lubap (CC BY 3.0).
+
+Landmark photo credits are plain text and do not link away from the site.
 
 Consultation fees and schedules are not published because they have not been verified. Contact the hospital directly to confirm qualifications, current fees, availability, and appointment details. The booking form saves a MediConnect request; it does not reserve a hospital slot or confirm an appointment with a listed doctor.
 

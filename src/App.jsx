@@ -230,6 +230,36 @@ const hospitals = [
     imageAlt: "Mazumdar Shaw Medical Centre in Narayana Health City, Bengaluru",
     photoCredit: "Paliwiki · Wikimedia Commons · CC BY-SA 4.0",
   },
+  {
+    id: "apollo-proton-cancer-centre",
+    name: "Apollo Proton Cancer Centre",
+    city: "Chennai, Tamil Nadu",
+    category: "Cancer care centre",
+    description: "A cancer care centre in Chennai, listed under Apollo Hospitals.",
+    image: "/images/apollo-proton-cancer-centre.jpg",
+    imageAlt: "Apollo Proton Cancer Centre building in Chennai",
+    photoCredit: "HemanthOS · Wikimedia Commons · CC BY-SA 4.0",
+  },
+  {
+    id: "tata-memorial-hospital",
+    name: "Tata Memorial Hospital",
+    city: "Mumbai, Maharashtra",
+    category: "Cancer hospital",
+    description: "A cancer hospital based in Mumbai, Maharashtra.",
+    image: "/images/tata-memorial-hospital.jpg",
+    imageAlt: "Homi Bhabha Block at Tata Memorial Hospital in Mumbai",
+    photoCredit: "Reetesh Chaurasia · Wikimedia Commons · CC BY-SA 4.0",
+  },
+  {
+    id: "cmc-vellore",
+    name: "Christian Medical College, Vellore",
+    city: "Vellore, Tamil Nadu",
+    category: "Teaching hospital",
+    description: "A teaching hospital and medical college based in Vellore, Tamil Nadu.",
+    image: "/images/cmc-vellore.jpg",
+    imageAlt: "Main hospital building at Christian Medical College, Vellore",
+    photoCredit: "Lubap · Wikimedia Commons · CC BY 3.0",
+  },
 ];
 
 const indiaPlaces = [
@@ -239,7 +269,6 @@ const indiaPlaces = [
     image: "/images/india-gate.jpg",
     imageAlt: "India Gate war memorial in New Delhi",
     credit: "AKS.9955 · CC BY-SA 4.0",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:India_Gate_front.jpg",
   },
   {
     name: "Hawa Mahal",
@@ -247,16 +276,13 @@ const indiaPlaces = [
     image: "/images/hawa-mahal.jpg",
     imageAlt: "East facade of Hawa Mahal in Jaipur",
     credit: "Chainwit. · CC BY-SA 4.0",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg",
   },
   {
     name: "Gateway of India",
     city: "Mumbai, Maharashtra",
-    localImage: "/images/gateway-of-india.jpg",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Mumbai_03-2016_30_Gateway_of_India.jpg/900px-Mumbai_03-2016_30_Gateway_of_India.jpg",
+    image: "/images/gateway-of-india.jpg",
     imageAlt: "Gateway of India monument in Mumbai",
     credit: "A.Savin · Free Art License",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Mumbai_03-2016_30_Gateway_of_India.jpg",
   },
 ];
 
@@ -1175,11 +1201,11 @@ function App() {
               <div className="india-photo-grid">
                 {indiaPlaces.map((place) => (
                   <figure className="india-photo-card" key={place.name}>
-                    <img src={place.localImage || place.image} alt={place.imageAlt} loading="lazy" />
+                    <img src={place.image} alt={place.imageAlt} loading="lazy" />
                     <figcaption>
                       <strong>{place.name}</strong>
                       <span>{place.city}</span>
-                      <a href={place.sourceUrl} target="_blank" rel="noreferrer">Photo: {place.credit} · Wikimedia Commons</a>
+                      <span className="photo-credit">Photo: {place.credit} · Wikimedia Commons</span>
                     </figcaption>
                   </figure>
                 ))}
