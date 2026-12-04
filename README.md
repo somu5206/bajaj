@@ -2,6 +2,8 @@
 
 MediConnect is a React/Vite static site. Supabase provides shared appointment storage and the API; Daily provides private video rooms. Doctor fees and hospital affiliations are demo data. Confirm real fees and availability with providers before booking.
 
+Without Supabase frontend settings, the site falls back to local demo mode instead of failing: bookings and admin status changes are stored only in that browser, and video opens a camera preview without connecting a doctor. The local demo admin is `admin` / `care2026-demo`; this is public demo access, not secure authentication. Do not use real patient information in this mode.
+
 ## Configure Supabase
 
 1. Create a Supabase project.

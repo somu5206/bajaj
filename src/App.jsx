@@ -71,10 +71,119 @@ const formatINR = (amount) => new Intl.NumberFormat("en-IN", {
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/+$/, "");
 const supabasePublicKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const cloudConfigured = Boolean(supabaseUrl && supabasePublicKey);
+const localAppointmentsKey = "mediconnect-appointments";
+const localAdminCredentials = { username: "admin", password: "care2026-demo" };
+
+function localPatientAppointment(appointment) {
+  const { patientAccessToken, ...result } = appointment;
+  return {
+    ...result,
+    videoRoomStatus: result.videoRoomStatus || (result.type === "Video call" ? "local_preview" : "not_applicable"),
+    patientJoinUrl: null,
+  };
+}
+
+async function localDemoRequest(path, { method = "GET", body } = {}) {
+  const storedAppointments = readStored(localAppointmentsKey, []);
+  const appointments = Array.isArray(storedAppointments) ? storedAppointments : [];
+  const hasAdminSession = window.sessionStorage.getItem("mediconnect-admin-session") === "local-demo-session";
+
+  if (path === "/api/appointments" && method === "POST") {
+    const doctor = doctors.find((item) => item.id === body?.doctorId);
+    const patientName = typeof body?.patientName === "string" ? body.patientName.trim() : "";
+    const patientEmail = typeof body?.patientEmail === "string" ? body.patientEmail.trim().toLowerCase() : "";
+    if (!doctor || !patientName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patientEmail) ||
+        !body?.date || !body?.time || !["Video call", "In person"].includes(body?.type)) {
+      throw new Error("Check the doctor and your contact details.");
+    }
+    const accessToken = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+    const appointment = {
+      id: crypto.randomUUID(),
+      patientName,
+      patientEmail,
+      doctor: doctor.name,
+      specialty: doctor.specialty,
+      hospital: doctor.hospital,
+      consultationFee: doctor.consultationFee,
+      date: body.date,
+      time: body.time,
+      type: body.type,
+      status: "Confirmed",
+      videoRoomStatus: body.type === "Video call" ? "local_preview" : "not_applicable",
+      patientAccessToken: accessToken,
+    };
+    window.localStorage.setItem(localAppointmentsKey, JSON.stringify([appointment, ...appointments]));
+    return { appointment: localPatientAppointment(appointment), accessToken };
+  }
+
+  if (path === "/api/patient/appointments" && method === "POST") {
+    const tokens = body?.accessTokens;
+    if (!Array.isArray(tokens)) throw new Error("Invalid patient access tokens.");
+    const email = typeof body?.patientEmail === "string" ? body.patientEmail.toLowerCase() : "";
+    return {
+      appointments: appointments
+        .filter((appointment) => tokens.includes(appointment.patientAccessToken) ||
+          (!appointment.patientAccessToken && email && appointment.patientEmail?.toLowerCase() === email))
+        .map(localPatientAppointment),
+    };
+  }
+
+  const cancelMatch = path.match(/^\/api\/patient\/appointments\/([^/]+)\/cancel$/);
+  if (cancelMatch && method === "POST") {
+    const tokens = body?.accessTokens;
+    const email = typeof body?.patientEmail === "string" ? body.patientEmail.toLowerCase() : "";
+    const index = appointments.findIndex((appointment) =>
+      appointment.id === cancelMatch[1] &&
+      (tokens?.includes(appointment.patientAccessToken) ||
+        (!appointment.patientAccessToken && email && appointment.patientEmail?.toLowerCase() === email)) &&
+      appointment.status === "Confirmed");
+    if (index < 0) throw new Error("Appointment not found or can no longer be cancelled.");
+    appointments[index] = { ...appointments[index], status: "Cancelled" };
+    window.localStorage.setItem(localAppointmentsKey, JSON.stringify(appointments));
+    return { appointment: localPatientAppointment(appointments[index]) };
+  }
+
+  if (path === "/api/admin/login" && method === "POST") {
+    if (body?.username !== localAdminCredentials.username || body?.password !== localAdminCredentials.password) {
+      throw new Error("That username or password doesn't match the local demo admin account.");
+    }
+    return { authenticated: true, sessionToken: "local-demo-session" };
+  }
+
+  if (path === "/api/admin/logout" && method === "POST") return { authenticated: false };
+
+  if (path === "/api/admin/appointments" && method === "GET") {
+    if (!hasAdminSession) throw new Error("Sign in as the local demo admin to continue.");
+    return {
+      appointments: appointments.map((appointment) => {
+        const { patientAccessToken, patientJoinUrl, ...result } = appointment;
+        return { ...result, doctorJoinUrl: null };
+      }),
+    };
+  }
+
+  const statusMatch = path.match(/^\/api\/admin\/appointments\/([^/]+)\/status$/);
+  if (statusMatch && method === "PATCH") {
+    if (!hasAdminSession) throw new Error("Sign in as the local demo admin to continue.");
+    if (!["Confirmed", "Completed", "Cancelled"].includes(body?.status)) throw new Error("Choose a valid appointment status.");
+    const index = appointments.findIndex((appointment) => appointment.id === statusMatch[1]);
+    if (index < 0) throw new Error("Appointment not found.");
+    appointments[index] = { ...appointments[index], status: body.status };
+    window.localStorage.setItem(localAppointmentsKey, JSON.stringify(appointments));
+    const { patientAccessToken, ...result } = appointments[index];
+    return { appointment: { ...result, doctorJoinUrl: null } };
+  }
+
+  if (path === "/api/health" && method === "GET") {
+    return { ok: true, database: "local-demo", dailyConfigured: false };
+  }
+  throw new Error("This action is unavailable in local demo mode.");
+}
 
 async function apiRequest(path, { method = "GET", body } = {}) {
   if (!supabaseUrl || !supabasePublicKey) {
-    throw new Error("Booking service is not configured. Set VITE_SUPABASE_URL and a Supabase anon or publishable key in the static site's build environment.");
+    return localDemoRequest(path, { method, body });
   }
   const headers = new Headers({
     apikey: supabasePublicKey,
@@ -155,6 +264,15 @@ function SectionHeading({ eyebrow, title, description, action }) {
   );
 }
 
+function DemoModeNotice() {
+  if (cloudConfigured) return null;
+  return (
+    <div className="local-mode-banner" role="status">
+      Demo mode: bookings stay in this browser. Video is a camera preview only; a live doctor call needs cloud setup.
+    </div>
+  );
+}
+
 function DoctorCard({ doctor, onBook, onVideo }) {
   return (
     <article className="doctor-card">
@@ -228,7 +346,8 @@ function BookingModal({ doctor, user, initialType = "Video call", onClose, onSav
             <h2>Appointment confirmed.</h2>
             <p>Your visit with {selectedDoctor.name} is in your patient dashboard.</p>
             {savedAppointment?.videoRoomStatus === "ready" && <p className="secure-note">Your private Daily video room is ready.</p>}
-            {type === "Video call" && savedAppointment?.videoRoomStatus !== "ready" && <p className="video-room-error" role="status">Booking saved. The live video room is not ready yet; the care team can retry from the admin inbox.</p>}
+            {savedAppointment?.videoRoomStatus === "local_preview" && <p className="local-booking-note" role="status">Demo booking saved in this browser. Join opens a camera preview; no doctor is connected.</p>}
+            {type === "Video call" && savedAppointment?.videoRoomStatus !== "ready" && savedAppointment?.videoRoomStatus !== "local_preview" && <p className="video-room-error" role="status">Booking saved. The live video room is not ready yet; the care team can retry from the admin inbox.</p>}
             <button className="outline-button full-button" onClick={onViewDashboard}>View my appointments <ArrowRight size={16} /></button>
             <button className="primary-button full-button" onClick={onClose}>Done <ArrowRight size={16} /></button>
           </div>
@@ -501,6 +620,7 @@ function Dashboard({ user, appointments, appointmentsLoading, appointmentsError,
     <main className="dashboard-page">
       <div className="dashboard-shell">
         <div className="dashboard-topbar"><button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Back to home</button><div className="dashboard-user"><span className="user-avatar">{user?.name?.slice(0, 1).toUpperCase() || "A"}</span><span>{user?.name || "Alex Morgan"}</span><ChevronDown size={15} /></div></div>
+        <DemoModeNotice />
         <section className="dashboard-welcome">
           <div><span className="eyebrow">PATIENT DASHBOARD</span><h1>Good morning, {user?.name?.split(" ")[0] || "Alex"} <span className="wave">✦</span></h1><p>Your care journey, thoughtfully connected.</p></div>
           <button className="primary-button" onClick={() => onBook(null)}><Plus size={17} /> Book a consultation</button>
@@ -527,7 +647,7 @@ function Dashboard({ user, appointments, appointmentsLoading, appointmentsError,
   );
 }
 
-function AdminDashboard({ onBack, onLogout }) {
+function AdminDashboard({ onBack, onLogout, cloudConfigured }) {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -603,12 +723,13 @@ function AdminDashboard({ onBack, onLogout }) {
           <button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Back to website</button>
           <div className="admin-topbar-actions"><span className="admin-mode"><ShieldCheck size={14} /> ADMIN</span><button className="back-link" onClick={signOut}>Sign out</button></div>
         </div>
+        <DemoModeNotice />
         <section className="dashboard-welcome">
           <div><span className="eyebrow">CARE TEAM WORKSPACE</span><h1>Booking inbox</h1><p>Review appointment requests and manage their status.</p></div>
-          <span className="admin-local-badge"><ClipboardList size={15} /> Shared booking data</span>
+          <span className="admin-local-badge"><ClipboardList size={15} />{cloudConfigured ? "Shared booking data" : "This browser only"}</span>
         </section>
         <div className="dashboard-stats admin-stats">
-          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">ALL BOOKINGS</span><strong>{appointments.length}</strong><small>Saved to shared storage</small></div>
+          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">ALL BOOKINGS</span><strong>{appointments.length}</strong><small>{cloudConfigured ? "Saved to shared storage" : "Stored in this browser"}</small></div>
           <div className="stat-card"><span className="stat-icon lavender-icon"><Clock3 size={18} /></span><span className="stat-label">CONFIRMED</span><strong>{confirmedCount}</strong><small>Awaiting consultation</small></div>
           <div className="stat-card"><span className="stat-icon peach-icon"><CheckCircle2 size={18} /></span><span className="stat-label">COMPLETED</span><strong>{completedCount}</strong><small>Care visits completed</small></div>
         </div>
@@ -631,21 +752,23 @@ function AdminDashboard({ onBack, onLogout }) {
                   <label className="booking-status-control"><span>Status</span><select aria-label={`Update status for ${appointment.patientName || "patient"} booking`} value={appointment.status || "Confirmed"} onChange={(event) => updateStatus(appointment.id, event.target.value)}><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></label>
                   {appointment.type === "Video call" && (appointment.doctorJoinUrl
                     ? <a className="admin-video-link" href={appointment.doctorJoinUrl} target="_blank" rel="noreferrer">Join as doctor <ArrowUpRight size={13} /></a>
-                    : <button className="admin-video-link" onClick={() => createVideoRoom(appointment.id)} disabled={creatingRoomId === appointment.id}>{creatingRoomId === appointment.id ? "Creating room…" : "Create video room"}</button>)}
+                    : cloudConfigured
+                      ? <button className="admin-video-link" onClick={() => createVideoRoom(appointment.id)} disabled={creatingRoomId === appointment.id}>{creatingRoomId === appointment.id ? "Creating room…" : "Create video room"}</button>
+                      : <span className="admin-video-link">Camera preview only</span>)}
                 </article>
               ))}
             </div>
           ) : (
-            <div className="admin-empty"><span><CalendarDays size={22} /></span><strong>No bookings yet</strong><p>New appointments will appear here for patients on any device.</p><button className="text-button" onClick={onBack}>Return to the website <ArrowRight size={14} /></button></div>
+            <div className="admin-empty"><span><CalendarDays size={22} /></span><strong>No bookings yet</strong><p>{cloudConfigured ? "New appointments will appear here for patients on any device." : "Appointments saved in this browser will appear here."}</p><button className="text-button" onClick={onBack}>Return to the website <ArrowRight size={14} /></button></div>
           )}
         </section>
-        <p className="admin-disclaimer"><ShieldCheck size={14} /> Demo application: booking information is stored in shared PostgreSQL. Do not enter real patient information until production security and privacy requirements are reviewed.</p>
+        <p className="admin-disclaimer"><ShieldCheck size={14} /> {cloudConfigured ? "Demo application: booking information is stored in shared PostgreSQL. Do not enter real patient information until production security and privacy requirements are reviewed." : "Local demo only: bookings stay in this browser and are not shared across devices."}</p>
       </div>
     </main>
   );
 }
 
-function AdminLogin({ onBack, onAuthenticate }) {
+function AdminLogin({ onBack, onAuthenticate, cloudConfigured }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -668,11 +791,12 @@ function AdminLogin({ onBack, onAuthenticate }) {
     <main className="dashboard-page admin-login-page">
       <div className="dashboard-shell">
         <div className="dashboard-topbar"><button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Back to website</button><span className="admin-mode"><ShieldCheck size={14} /> ADMIN SIGN IN</span></div>
+        <DemoModeNotice />
         <section className="admin-login-card">
           <span className="admin-login-icon"><ShieldCheck size={23} /></span>
           <span className="eyebrow">MEDICONNECT CARE TEAM</span>
           <h1>Admin sign in</h1>
-          <p>Sign in to view and manage bookings shared across devices.</p>
+          <p>{cloudConfigured ? "Sign in to view and manage bookings shared across devices." : "Local demo mode: bookings are stored in this browser only."}</p>
           <form onSubmit={submit}>
             <label className="field-label" htmlFor="admin-username">Username</label>
             <input id="admin-username" className="form-input" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" placeholder="Enter admin username" required />
@@ -681,7 +805,8 @@ function AdminLogin({ onBack, onAuthenticate }) {
             {error && <p className="form-error">{error}</p>}
             <button className="primary-button full-button" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in to admin"} <ArrowRight size={16} /></button>
           </form>
-          <p className="admin-disclaimer"><ShieldCheck size={14} /> Admin credentials are configured in Supabase Function Secrets.</p>
+          {!cloudConfigured && <div className="admin-demo-credentials"><strong>Local demo sign in</strong><span>Username: <code>admin</code></span><span>Password: <code>care2026-demo</code></span></div>}
+          <p className="admin-disclaimer"><ShieldCheck size={14} /> {cloudConfigured ? "Admin credentials are configured in Supabase Function Secrets." : "Demo only. Do not enter real patient information."}</p>
         </section>
       </div>
     </main>
@@ -714,7 +839,10 @@ function App() {
       requestInFlight = true;
       setAppointmentsLoading(true);
       try {
-        const { appointments: records } = await apiRequest("/api/patient/appointments", { method: "POST", body: { accessTokens: patientTokens } });
+        const { appointments: records } = await apiRequest("/api/patient/appointments", {
+          method: "POST",
+          body: { accessTokens: patientTokens, patientEmail: user?.email },
+        });
         if (active) {
           setAppointments(records);
           setAppointmentsError("");
@@ -732,7 +860,7 @@ function App() {
       active = false;
       window.clearInterval(intervalId);
     };
-  }, [patientTokens, patientRefreshVersion]);
+  }, [patientTokens, patientRefreshVersion, user?.email]);
   useEffect(() => {
     window.localStorage.setItem("mediconnect-patient-tokens", JSON.stringify(patientTokens));
   }, [patientTokens]);
@@ -755,7 +883,7 @@ function App() {
       location: "MediConnect",
       initials: appointment.doctor.split(" ").map((part) => part[0]).slice(0, 2).join(""),
     };
-    setModal({ type: "video", doctor, appointment });
+    setModal({ type: "video", doctor, appointment: appointment.videoRoomStatus === "local_preview" ? undefined : appointment });
   };
   const openAdmin = () => {
     setShowAdmin(true);
@@ -773,7 +901,7 @@ function App() {
   const cancelAppointment = async (id) => {
     const { appointment } = await apiRequest(`/api/patient/appointments/${id}/cancel`, {
       method: "POST",
-      body: { accessTokens: patientTokens },
+      body: { accessTokens: patientTokens, patientEmail: user?.email },
     });
     setAppointments((current) => current.map((item) => item.id === id ? appointment : item));
   };
@@ -798,8 +926,9 @@ function App() {
       <AdminDashboard
         onBack={() => setShowAdmin(false)}
         onLogout={logoutAdmin}
+        cloudConfigured={cloudConfigured}
       />
-    ) : <AdminLogin onBack={() => setShowAdmin(false)} onAuthenticate={authenticateAdmin} />;
+    ) : <AdminLogin onBack={() => setShowAdmin(false)} onAuthenticate={authenticateAdmin} cloudConfigured={cloudConfigured} />;
   }
 
   if (showDashboard) {
@@ -846,6 +975,7 @@ function App() {
         </nav>
       </header>
 
+      <DemoModeNotice />
       <main>
         <section className="hero-section" id="home">
           <div className="hero-grid-pattern" />
