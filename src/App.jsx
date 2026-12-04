@@ -989,6 +989,10 @@ function App() {
                 <input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchOpen(Boolean(event.target.value)); }} onFocus={() => searchQuery && setSearchOpen(true)} placeholder="Doctor, specialty, or destination" aria-label="Search doctor, specialty, or destination" />
                 <button type="submit" aria-label="Search"><ArrowRight size={17} /></button>
               </form>
+              <div className="hero-booking-actions">
+                <button className="primary-button" onClick={() => openBooking(null)}>Book a consultation <ArrowRight size={16} /></button>
+                <span>Choose a specialist, time, and visit type</span>
+              </div>
               <div className="hero-quicklinks"><span>Popular:</span>{["Cardiology", "Dental care", "Wellness"].map((label) => <button key={label} onClick={() => { setSearchQuery(label); setSearchOpen(true); goTo("specialists"); }}>{label}</button>)}</div>
               <div className="hero-proof"><div className="avatar-stack"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=90&q=80" alt="" /><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=90&q=80" alt="" /><img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=90&q=80" alt="" /><span>+</span></div><div><div className="proof-stars">★★★★★ <span>4.9/5</span></div><small>Loved by patients in 42 countries</small></div></div>
             </div>
@@ -999,9 +1003,9 @@ function App() {
               <div className="float-pill doctor-float"><span className="mini-doctor-avatar"><Stethoscope size={16} /></span><span><strong>Dr. Amelia Chen</strong><small>Cardiologist · Singapore</small></span><span className="online-dot" /></div>
               <div className="float-pill secure-float"><span className="secure-float-icon"><ShieldCheck size={17} /></span><span><strong>Your care, protected</strong><small>Private & secure consultations</small></span></div>
               <div className="video-card">
-                <div className="video-card-top"><span className="live-indicator"><i /> LIVE CONSULTATION</span><span className="video-dots">•••</span></div>
+                <div className="video-card-top"><span className="live-indicator"><i /> BOOK A VIDEO VISIT</span><span className="video-dots">•••</span></div>
                 <div className="video-card-person"><span className="video-initials">AC</span><div><strong>Dr. Amelia Chen</strong><span>Cardiology · Verified specialist</span></div><span className="video-signal"><i /><i /><i /></span></div>
-                <div className="video-card-bottom"><span><Clock3 size={13} /> 24/7 care, around the world</span><button onClick={() => openVideoConsultation(doctors[0])} aria-label="Start a video consultation with Dr. Amelia Chen"><Video size={16} /></button></div>
+                <div className="video-card-bottom"><span><Clock3 size={13} /> 24/7 care, around the world</span><button onClick={() => openVideoConsultation(doctors[0])} aria-label="Book a video consultation with Dr. Amelia Chen"><Video size={16} /></button></div>
               </div>
               <div className="hero-sparkle sparkle-one">✦</div><div className="hero-sparkle sparkle-two">✧</div>
             </div>
