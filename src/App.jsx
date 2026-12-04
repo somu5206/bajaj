@@ -242,7 +242,7 @@ function DoctorCard({ doctor, onBook, onVideo }) {
   );
 }
 
-function BookingModal({ doctor, user, onClose, onSave }) {
+function BookingModal({ doctor, user, onClose, onSave, onViewDashboard }) {
   const selectedDoctor = doctor || doctors[0];
   const visitDates = [formatVisitDate(0), formatVisitDate(1), formatVisitDate(2)];
   const [date, setDate] = useState(() => formatVisitDate(0));
@@ -281,6 +281,7 @@ function BookingModal({ doctor, user, onClose, onSave }) {
             <span className="eyebrow">YOU'RE ALL SET</span>
             <h2>Appointment confirmed.</h2>
             <p>Your visit with {selectedDoctor.name} is in your patient dashboard.</p>
+            <button className="outline-button full-button" onClick={onViewDashboard}>View my appointments <ArrowRight size={16} /></button>
             <button className="primary-button full-button" onClick={onClose}>Done <ArrowRight size={16} /></button>
           </div>
         ) : (
@@ -703,7 +704,7 @@ function App() {
           onCancel={(id) => setAppointments((current) => current.filter((item) => item.id !== id))}
         />
         <AnimatePresence>
-          {modal?.type === "booking" && <BookingModal doctor={modal.doctor} user={user} onClose={() => setModal(null)} onSave={saveAppointment} />}
+          {modal?.type === "booking" && <BookingModal doctor={modal.doctor} user={user} onClose={() => setModal(null)} onSave={saveAppointment} onViewDashboard={() => { setModal(null); setShowDashboard(true); }} />}
           {modal?.type === "video" && <VideoConferenceModal doctor={modal.doctor} onClose={() => setModal(null)} />}
         </AnimatePresence>
       </>
@@ -757,7 +758,7 @@ function App() {
               <div className="video-card">
                 <div className="video-card-top"><span className="live-indicator"><i /> LIVE CONSULTATION</span><span className="video-dots">•••</span></div>
                 <div className="video-card-person"><span className="video-initials">AC</span><div><strong>Dr. Amelia Chen</strong><span>Cardiology · Verified specialist</span></div><span className="video-signal"><i /><i /><i /></span></div>
-                <div className="video-card-bottom"><span><Clock3 size={13} /> 24/7 care, around the world</span><button aria-label="Start a video consultation"><Video size={16} /></button></div>
+                <div className="video-card-bottom"><span><Clock3 size={13} /> 24/7 care, around the world</span><button onClick={() => openVideoConsultation(doctors[0])} aria-label="Start a video consultation with Dr. Amelia Chen"><Video size={16} /></button></div>
               </div>
               <div className="hero-sparkle sparkle-one">✦</div><div className="hero-sparkle sparkle-two">✧</div>
             </div>
@@ -815,7 +816,7 @@ function App() {
       <footer className="site-footer"><div className="footer-main section-wrap"><div className="footer-brand"><Logo onClick={() => goTo("home")} /><p>Making thoughtful, trusted healthcare feel a little closer — wherever you call home.</p><div className="footer-social"><button aria-label="Instagram">ig</button><button aria-label="LinkedIn">in</button><button aria-label="Facebook">f</button></div></div><div className="footer-links"><div><strong>Explore</strong><button onClick={() => goTo("specialists")}>Find a doctor</button><button onClick={() => goTo("destinations")}>Medical travel</button><button onClick={() => goTo("how-it-works")}>How it works</button></div><div><strong>For your care</strong><button onClick={() => openBooking(null)}>Book a consultation</button><button onClick={() => user ? setShowDashboard(true) : setModal({ type: "signin" })}>Patient dashboard</button><button onClick={() => goTo("about")}>Our story</button></div><div><strong>Need a hand?</strong><button onClick={openAdmin}>Admin booking inbox</button><button onClick={() => openBooking(null)}>Talk to a coordinator</button><button onClick={() => openBooking(null)}>Help & support</button></div></div></div><div className="footer-bottom section-wrap"><span>© 2026 MediConnect Health, Inc.</span><span><button>Privacy</button><button>Terms</button><button><Globe2 size={13} /> English (US) <ChevronDown size={13} /></button></span><span className="footer-made">Made with care, everywhere <Heart size={12} fill="currentColor" /></span></div></footer>
 
       <AnimatePresence>
-        {modal?.type === "booking" && <BookingModal doctor={modal.doctor} user={user} onClose={() => setModal(null)} onSave={saveAppointment} />}
+        {modal?.type === "booking" && <BookingModal doctor={modal.doctor} user={user} onClose={() => setModal(null)} onSave={saveAppointment} onViewDashboard={() => { setModal(null); setShowDashboard(true); }} />}
         {modal?.type === "signin" && <SignInModal onClose={() => setModal(null)} onSignIn={setUser} />}
         {modal?.type === "video" && <VideoConferenceModal doctor={modal.doctor} onClose={() => setModal(null)} />}
       </AnimatePresence>
