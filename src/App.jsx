@@ -203,17 +203,14 @@ const hospitals = [
   {
     name: "All India Institute of Medical Sciences",
     city: "New Delhi",
-    url: "https://www.aiims.edu/",
   },
   {
     name: "Medanta - The Medicity",
     city: "Gurugram, Haryana",
-    url: "https://www.medanta.org/",
   },
   {
     name: "Narayana Health",
     city: "Bengaluru, Karnataka",
-    url: "https://www.narayanahealth.org/",
   },
 ];
 
@@ -1068,7 +1065,7 @@ function App() {
 
         <section className="travel-section" id="destinations">
           <div className="travel-inner section-wrap">
-            <SectionHeading eyebrow="INDIAN HOSPITALS" title={<>Leading hospitals<br /><span>across India.</span></>} description="Explore official websites for well-known hospitals. MediConnect is not affiliated with these providers." />
+            <SectionHeading eyebrow="INDIAN HOSPITALS" title={<>Leading hospitals<br /><span>across India.</span></>} description="Browse directory listings for well-known hospitals in India. These cards won't open external websites." />
             <div className="india-feature">
               <img src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1400&q=85" alt="The Taj Mahal in Agra, India" loading="lazy" />
               <div className="india-feature-copy"><span>INDIA</span><h3>Care options from across the country</h3><p>Use the hospital's own website or contact its team to check current services, fees, and appointment availability.</p></div>
@@ -1090,11 +1087,10 @@ function App() {
             </div>
             <div className="hospital-grid">
               {hospitals.map((hospital) => (
-                <a className="hospital-card" href={hospital.url} target="_blank" rel="noreferrer" key={hospital.name}>
+                <article className="hospital-card" key={hospital.name}>
                   <span className="hospital-card-icon"><Hospital size={20} /></span>
                   <span className="hospital-card-copy"><strong>{hospital.name}</strong><small>{hospital.city}, India</small></span>
-                  <ArrowUpRight className="hospital-card-arrow" size={17} />
-                </a>
+                </article>
               ))}
             </div>
             <div className="travel-promise"><span className="promise-icon"><ShieldCheck size={19} /></span><span><strong>Confirm directly with the hospital.</strong><small>Listings, profile details, fees, and schedules may change. MediConnect does not confirm appointments or hospital partnerships.</small></span></div>

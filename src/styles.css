@@ -346,3 +346,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(19, 184, 166
   .video-room-controls { gap: 6px; }
   .call-control, .end-call-button { padding: 0 9px; }
 }
+
+.hospital-card { cursor: default; }
+.hospital-card:hover { border-color: #e4eeea; transform: none; }
