@@ -201,16 +201,25 @@ async function apiRequest(path, { method = "GET", body } = {}) {
 
 const hospitals = [
   {
+    id: "aiims-new-delhi",
     name: "All India Institute of Medical Sciences",
     city: "New Delhi",
+    category: "Public medical institute",
+    description: "A public medical institute and hospital located in New Delhi.",
   },
   {
+    id: "medanta-gurugram",
     name: "Medanta - The Medicity",
     city: "Gurugram, Haryana",
+    category: "Multispecialty hospital",
+    description: "A multispecialty hospital located in Gurugram, Haryana.",
   },
   {
+    id: "narayana-health-bengaluru",
     name: "Narayana Health",
     city: "Bengaluru, Karnataka",
+    category: "Hospital network",
+    description: "MediConnect currently lists specialists associated with Mazumdar Shaw Medical Centre in Bengaluru.",
   },
 ];
 
@@ -833,6 +842,65 @@ function AdminLogin({ onBack, onAuthenticate, cloudConfigured }) {
   );
 }
 
+function HospitalDetailPage({ hospital, doctors, onBack }) {
+  const listedDoctors = doctors.filter((doctor) => doctor.hospital.includes(hospital.name));
+
+  return (
+    <main className="hospital-detail-page">
+      <section className="hospital-detail-hero">
+        <div className="section-wrap">
+          <button className="hospital-back-button" onClick={onBack}><ArrowLeft size={16} /> All hospitals</button>
+          <span className="eyebrow">INDIAN HOSPITAL PROFILE</span>
+          <div className="hospital-detail-icon"><Hospital size={26} /></div>
+          <h1>{hospital.name}</h1>
+          <p>{hospital.description}</p>
+          <div className="hospital-detail-meta">
+            <span><MapPin size={15} />{hospital.city}, India</span>
+            <span><Hospital size={15} />{hospital.category}</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="hospital-detail-content section-wrap">
+        <div className="hospital-detail-heading">
+          <div><span className="eyebrow">MEDICONNECT DIRECTORY</span><h2>Hospital information</h2></div>
+          <p>This page provides directory information only. MediConnect is not affiliated with this hospital.</p>
+        </div>
+        <div className="hospital-detail-facts">
+          <article><span>Hospital</span><strong>{hospital.name}</strong></article>
+          <article><span>Location</span><strong>{hospital.city}, India</strong></article>
+          <article><span>Type</span><strong>{hospital.category}</strong></article>
+        </div>
+
+        <section className="hospital-doctors-section">
+          <div className="hospital-detail-heading">
+            <div><span className="eyebrow">PUBLIC PROFILES</span><h2>Doctors listed with this hospital</h2></div>
+            <p>These are only the doctor profiles currently included in this directory.</p>
+          </div>
+          {listedDoctors.length ? (
+            <div className="hospital-doctor-grid">
+              {listedDoctors.map((doctor) => (
+                <article className="hospital-doctor-card" key={doctor.id}>
+                  <span className="hospital-doctor-avatar">{doctor.initials}</span>
+                  <div><h3>{doctor.name}</h3><strong>{doctor.specialty}</strong><p>{doctor.qualification}</p></div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="hospital-no-doctors"><strong>No doctor profiles listed yet</strong><span>There are currently no doctor profiles from this hospital in the MediConnect directory.</span></div>
+          )}
+        </section>
+
+        <div className="hospital-detail-note">
+          <ShieldCheck size={18} />
+          <span><strong>Confirm details with the hospital.</strong><small>Directory information may not include every service or doctor. Fees, availability, and appointments are not confirmed here.</small></span>
+        </div>
+        <button className="outline-button hospital-return-button" onClick={onBack}><ArrowLeft size={15} /> Back to hospitals</button>
+      </section>
+    </main>
+  );
+}
+
 function App() {
   const [appointments, setAppointments] = useState([]);
   const [patientTokens, setPatientTokens] = useState(() => {
@@ -850,6 +918,7 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [selectedHospital, setSelectedHospital] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -892,7 +961,17 @@ function App() {
     setMobileMenu(false);
     setShowDashboard(false);
     setShowAdmin(false);
+    if (selectedHospital) {
+      setSelectedHospital(null);
+      window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 0);
+      return;
+    }
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+  const openHospital = (hospital) => {
+    setSelectedHospital(hospital);
+    setMobileMenu(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const openBooking = (doctor) => setModal({ type: "booking", doctor });
   const openVideoConsultation = (doctor) => setModal({ type: "booking", doctor, consultationType: "Video call" });
@@ -906,6 +985,7 @@ function App() {
     setModal({ type: "video", doctor, appointment: appointment.videoRoomStatus === "local_preview" ? undefined : appointment });
   };
   const openAdmin = () => {
+    setSelectedHospital(null);
     setShowAdmin(true);
     setShowDashboard(false);
     setAdminAuthenticated(false);
@@ -996,6 +1076,9 @@ function App() {
       </header>
 
       <DemoModeNotice />
+      {selectedHospital ? (
+        <HospitalDetailPage hospital={selectedHospital} doctors={doctors} onBack={() => goTo("destinations")} />
+      ) : (
       <main>
         <section className="hero-section" id="home">
           <div className="hero-grid-pattern" />
@@ -1065,10 +1148,10 @@ function App() {
 
         <section className="travel-section" id="destinations">
           <div className="travel-inner section-wrap">
-            <SectionHeading eyebrow="INDIAN HOSPITALS" title={<>Leading hospitals<br /><span>across India.</span></>} description="Browse directory listings for well-known hospitals in India. These cards won't open external websites." />
+            <SectionHeading eyebrow="INDIAN HOSPITALS" title={<>Leading hospitals<br /><span>across India.</span></>} description="Select a hospital to view its information on this website." />
             <div className="india-feature">
               <img src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1400&q=85" alt="The Taj Mahal in Agra, India" loading="lazy" />
-              <div className="india-feature-copy"><span>INDIA</span><h3>Care options from across the country</h3><p>Use the hospital's own website or contact its team to check current services, fees, and appointment availability.</p></div>
+              <div className="india-feature-copy"><span>INDIA</span><h3>Care options from across the country</h3><p>Contact the hospital directly to check current services, fees, and appointment availability.</p></div>
             </div>
             <div className="india-gallery">
               <div className="india-gallery-heading"><span className="eyebrow">INDIA IN PICTURES</span><h3>Landmarks across the country</h3></div>
@@ -1087,10 +1170,10 @@ function App() {
             </div>
             <div className="hospital-grid">
               {hospitals.map((hospital) => (
-                <article className="hospital-card" key={hospital.name}>
+                <button className="hospital-card" type="button" onClick={() => openHospital(hospital)} key={hospital.id}>
                   <span className="hospital-card-icon"><Hospital size={20} /></span>
                   <span className="hospital-card-copy"><strong>{hospital.name}</strong><small>{hospital.city}, India</small></span>
-                </article>
+                </button>
               ))}
             </div>
             <div className="travel-promise"><span className="promise-icon"><ShieldCheck size={19} /></span><span><strong>Confirm directly with the hospital.</strong><small>Listings, profile details, fees, and schedules may change. MediConnect does not confirm appointments or hospital partnerships.</small></span></div>
@@ -1105,6 +1188,7 @@ function App() {
           <div className="cta-card"><div className="cta-decoration cta-decoration-one" /><div className="cta-decoration cta-decoration-two" /><div className="cta-copy"><span className="eyebrow">INDIA HEALTH DIRECTORY</span><h2>Find a specialist<br />in <em>India.</em></h2><p>Review public doctor profiles, check official hospital sources, and confirm every detail directly with the provider.</p><button className="cta-button" onClick={() => goTo("specialists")}>Browse specialists <ArrowRight size={16} /></button></div><div className="cta-art" aria-hidden="true"><div className="cta-art-ring ring-one" /><div className="cta-art-ring ring-two" /><div className="cta-art-cross"><Plus size={53} strokeWidth={1.6} /></div><div className="cta-art-leaf leaf-one" /><div className="cta-art-leaf leaf-two" /><span className="cta-art-dot dot-one" /><span className="cta-art-dot dot-two" /></div></div>
         </section>
       </main>
+      )}
 
       <footer className="site-footer"><div className="footer-main section-wrap"><div className="footer-brand"><Logo onClick={() => goTo("home")} /><p>An India-focused directory of public doctor profiles and hospital information.</p><div className="footer-social"><button aria-label="Instagram">ig</button><button aria-label="LinkedIn">in</button><button aria-label="Facebook">f</button></div></div><div className="footer-links"><div><strong>Explore</strong><button onClick={() => goTo("specialists")}>Find a doctor</button><button onClick={() => goTo("destinations")}>Indian hospitals</button><button onClick={() => goTo("how-it-works")}>How it works</button></div><div><strong>For your care</strong><button onClick={() => openBooking(null)}>Save a request</button><button onClick={() => user ? setShowDashboard(true) : setModal({ type: "signin" })}>Patient dashboard</button><button onClick={() => goTo("about")}>Important information</button></div><div><strong>Admin</strong><button onClick={openAdmin}>Booking inbox</button><button onClick={() => openBooking(null)}>New request</button></div></div></div><div className="footer-bottom section-wrap"><span>© 2026 MediConnect Health, Inc.</span><span><button>Privacy</button><button>Terms</button><button><MapPin size={13} /> India · INR <ChevronDown size={13} /></button></span><span className="footer-made">India health directory <Heart size={12} fill="currentColor" /></span></div></footer>
 
