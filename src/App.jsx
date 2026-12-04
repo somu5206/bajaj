@@ -43,94 +43,9 @@ import {
   Tooltip,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
+import { doctors } from "./doctors.js";
 
 ChartJS.register(ArcElement, CategoryScale, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip);
-
-const doctors = [
-  {
-    name: "Dr. Amelia Chen",
-    specialty: "Cardiologist",
-    location: "Singapore",
-    experience: "14 years exp.",
-    rating: "4.98",
-    consultationFee: 499,
-    hospital: "MediConnect Partner Hospital, Singapore",
-    image: "https://images.unsplash.com/photo-1551601651-2a8555f1a136?auto=format&fit=crop&w=720&q=85",
-    color: "lavender",
-    initials: "AC",
-    next: "Today, 2:30 PM",
-  },
-  {
-    name: "Dr. Marcus Reed",
-    specialty: "Orthopedic surgeon",
-    location: "London, UK",
-    experience: "18 years exp.",
-    rating: "4.96",
-    consultationFee: 699,
-    hospital: "MediConnect Partner Hospital, London",
-    image: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=720&q=85",
-    color: "mint",
-    initials: "MR",
-    next: "Today, 4:00 PM",
-  },
-  {
-    name: "Dr. Priya Nair",
-    specialty: "Dermatologist",
-    location: "Bangkok, Thailand",
-    experience: "11 years exp.",
-    rating: "4.99",
-    consultationFee: 499,
-    hospital: "MediConnect Partner Hospital, Bangkok",
-    image: "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=720&q=85",
-    color: "peach",
-    initials: "PN",
-    next: "Tomorrow, 9:15 AM",
-  },
-  {
-    name: "Dr. Daniel Park",
-    specialty: "Neurologist",
-    location: "Seoul, South Korea",
-    experience: "16 years exp.",
-    rating: "4.97",
-    consultationFee: 799,
-    hospital: "MediConnect Partner Hospital, Seoul",
-    image: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=720&q=85",
-    color: "mint",
-    initials: "DP",
-    next: "Today, 5:30 PM",
-  },
-  {
-    name: "Dr. Sofia Patel",
-    specialty: "Pediatrician",
-    location: "Toronto, Canada",
-    experience: "12 years exp.",
-    rating: "4.99",
-    consultationFee: 499,
-    hospital: "MediConnect Partner Hospital, Toronto",
-    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=720&q=85",
-    color: "peach",
-    initials: "SP",
-    next: "Tomorrow, 10:00 AM",
-  },
-  {
-    name: "Dr. Ethan Brooks",
-    specialty: "Gastroenterologist",
-    location: "New York, USA",
-    experience: "15 years exp.",
-    rating: "4.95",
-    consultationFee: 699,
-    hospital: "MediConnect Partner Hospital, New York",
-    image: "https://images.unsplash.com/photo-1622902046580-2b47f47f5471?auto=format&fit=crop&w=720&q=85",
-    color: "lavender",
-    initials: "EB",
-    next: "Fri, 11:30 AM",
-  },
-];
-
-const DEMO_ADMIN_CREDENTIALS = {
-  username: "admin",
-  password: "care2026-demo",
-};
 
 const specialties = [
   { icon: HeartPulse, label: "Cardiology", count: "120+ doctors", tint: "teal" },
@@ -153,6 +68,19 @@ const formatINR = (amount) => new Intl.NumberFormat("en-IN", {
   currency: "INR",
   maximumFractionDigits: 0,
 }).format(amount);
+
+async function apiRequest(path, { method = "GET", body } = {}) {
+  const response = await fetch(path, {
+    method,
+    credentials: "same-origin",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.error || `Request failed (${response.status}).`);
+  if (!result) throw new Error("The server returned an invalid response.");
+  return result;
+}
 
 const destinations = [
   {
@@ -242,33 +170,39 @@ function DoctorCard({ doctor, onBook, onVideo }) {
   );
 }
 
-function BookingModal({ doctor, user, onClose, onSave, onViewDashboard }) {
+function BookingModal({ doctor, user, initialType = "Video call", onClose, onSave, onViewDashboard }) {
   const selectedDoctor = doctor || doctors[0];
   const visitDates = [formatVisitDate(0), formatVisitDate(1), formatVisitDate(2)];
   const [date, setDate] = useState(() => formatVisitDate(0));
   const [time, setTime] = useState("2:30 PM");
-  const [type, setType] = useState("Video call");
+  const [type, setType] = useState(initialType);
   const [patientName, setPatientName] = useState(user?.name || "");
   const [patientEmail, setPatientEmail] = useState(user?.email || "");
   const [submitted, setSubmitted] = useState(false);
+  const [savedAppointment, setSavedAppointment] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    const appointment = {
-      id: `${Date.now()}`,
-      doctor: selectedDoctor.name,
-      specialty: selectedDoctor.specialty,
-      hospital: selectedDoctor.hospital,
-      consultationFee: selectedDoctor.consultationFee,
-      patientName: patientName.trim(),
-      patientEmail: patientEmail.trim(),
-      date,
-      time,
-      type,
-      status: "Confirmed",
-    };
-    onSave(appointment);
-    setSubmitted(true);
+    setSaving(true);
+    setError("");
+    try {
+      const appointment = await onSave({
+        doctorId: selectedDoctor.id,
+        patientName: patientName.trim(),
+        patientEmail: patientEmail.trim(),
+        date,
+        time,
+        type,
+      });
+      setSavedAppointment(appointment);
+      setSubmitted(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save your booking.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -281,6 +215,8 @@ function BookingModal({ doctor, user, onClose, onSave, onViewDashboard }) {
             <span className="eyebrow">YOU'RE ALL SET</span>
             <h2>Appointment confirmed.</h2>
             <p>Your visit with {selectedDoctor.name} is in your patient dashboard.</p>
+            {savedAppointment?.videoRoomStatus === "ready" && <p className="secure-note">Your private Daily video room is ready.</p>}
+            {type === "Video call" && savedAppointment?.videoRoomStatus !== "ready" && <p className="video-room-error" role="status">Booking saved. The live video room is not ready yet; the care team can retry from the admin inbox.</p>}
             <button className="outline-button full-button" onClick={onViewDashboard}>View my appointments <ArrowRight size={16} /></button>
             <button className="primary-button full-button" onClick={onClose}>Done <ArrowRight size={16} /></button>
           </div>
@@ -312,7 +248,8 @@ function BookingModal({ doctor, user, onClose, onSave, onViewDashboard }) {
               <div className="type-row">
                 {["Video call", "In person"].map((item) => <button key={item} type="button" className={`type-choice ${type === item ? "selected" : ""}`} onClick={() => setType(item)}>{item === "Video call" ? <Video size={17} /> : <Hospital size={17} />}{item}{type === item && <Check size={15} />}</button>)}
               </div>
-              <button className="primary-button full-button" type="submit">Confirm appointment <ArrowRight size={16} /></button>
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <button className="primary-button full-button" type="submit" disabled={saving}>{saving ? "Saving booking…" : "Confirm appointment"} <ArrowRight size={16} /></button>
               <p className="secure-note"><ShieldCheck size={14} /> Secure booking · No payment required</p>
             </form>
           </>
@@ -322,7 +259,7 @@ function BookingModal({ doctor, user, onClose, onSave, onViewDashboard }) {
   );
 }
 
-function VideoConferenceModal({ doctor, onClose }) {
+function VideoConferenceModal({ doctor, appointment, onClose }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const mountedRef = useRef(true);
@@ -408,6 +345,28 @@ function VideoConferenceModal({ doctor, onClose }) {
     onClose();
   };
 
+  if (appointment) {
+    return (
+      <div className="modal-backdrop video-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && close()}>
+        <motion.div className="video-room-card daily-video-room" initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}>
+          <div className="video-room-header">
+            <div><span className="eyebrow">MEDICONNECT VIDEO VISIT</span><h2>{doctor.name}</h2><p>{doctor.specialty} · {doctor.location}</p></div>
+            <button className="modal-close" onClick={close} aria-label="Close video room"><X size={19} /></button>
+          </div>
+          {appointment.patientJoinUrl ? (
+            <iframe className="daily-room-frame" src={appointment.patientJoinUrl} title={`Video appointment with ${doctor.name}`} allow="camera; microphone; fullscreen; display-capture; autoplay" />
+          ) : (
+            <div className="daily-room-unavailable">
+              <span><Video size={25} /></span>
+              <strong>Live video room not ready</strong>
+              <p>{appointment.videoRoomStatus === "not_configured" ? "The care team needs to finish setting up video calls. Contact the team before your appointment." : "The care team can retry creating your room from the admin booking inbox."}</p>
+            </div>
+          )}
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
     <div className="modal-backdrop video-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && close()}>
       <motion.div className="video-room-card" initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}>
@@ -486,7 +445,8 @@ function SignInModal({ onClose, onSignIn }) {
   );
 }
 
-function Dashboard({ user, appointments, onBook, onVideo, onBack, onCancel }) {
+function Dashboard({ user, appointments, appointmentsLoading, appointmentsError, onBook, onVideo, onBack, onCancel, onRefresh }) {
+  const [actionError, setActionError] = useState("");
   const upcomingAppointments = appointments.filter((appointment) => !["Cancelled", "Completed"].includes(appointment.status));
   const chartData = useMemo(() => ({
     labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
@@ -516,6 +476,14 @@ function Dashboard({ user, appointments, onBook, onVideo, onBack, onCancel }) {
       y: { min: 50, max: 100, ticks: { stepSize: 25, color: "#91a4a6", font: { family: "DM Sans", size: 11 }, padding: 10 }, grid: { color: "#edf2f2" }, border: { display: false } },
     },
   }), []);
+  const cancelAppointment = async (id) => {
+    setActionError("");
+    try {
+      await onCancel(id);
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : "Could not cancel this appointment.");
+    }
+  };
 
   return (
     <main className="dashboard-page">
@@ -536,8 +504,9 @@ function Dashboard({ user, appointments, onBook, onVideo, onBack, onCancel }) {
             <div className="chart-area"><Line data={chartData} options={chartOptions} /></div>
           </section>
           <section className="dashboard-panel appointment-panel">
-            <div className="panel-heading"><div><h2>Upcoming visits</h2><p>Your next steps in care.</p></div><button className="icon-outline" onClick={() => onBook(null)} aria-label="Add appointment"><Plus size={17} /></button></div>
-            {upcomingAppointments.length ? <div className="appointment-list">{upcomingAppointments.slice(0, 3).map((appointment) => <article className="appointment-item" key={appointment.id}><div className="appointment-date"><strong>{appointment.date.split(",")[0].slice(0, 3)}</strong><span>{appointment.date.match(/\d+/)?.[0] || "18"}</span></div><div className="appointment-details"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}<small><Clock3 size={12} /> {appointment.time} · {appointment.type}{appointment.consultationFee ? ` · ${formatINR(appointment.consultationFee)}` : ""}</small>{appointment.type === "Video call" && <button className="appointment-join" onClick={() => onVideo(appointment)}><Video size={13} /> Join video room</button>}</div><button className="remove-appointment" title="Cancel appointment" onClick={() => onCancel(appointment.id)}><X size={15} /></button></article>)}</div> : <div className="empty-appointments"><span><CalendarDays size={20} /></span><strong>Nothing on your calendar yet</strong><small>Book a visit to start your care journey.</small><button className="text-button" onClick={() => onBook(null)}>Find a specialist <ArrowRight size={14} /></button></div>}
+            <div className="panel-heading"><div><h2>Upcoming visits</h2><p>Your next steps in care.</p></div><div className="appointment-panel-actions"><button className="period-button" onClick={onRefresh}>Refresh</button><button className="icon-outline" onClick={() => onBook(null)} aria-label="Add appointment"><Plus size={17} /></button></div></div>
+            {actionError && <p className="video-room-error" role="alert">{actionError}</p>}
+            {appointmentsLoading ? <div className="empty-appointments"><strong>Loading your appointments…</strong></div> : appointmentsError ? <p className="video-room-error" role="alert">{appointmentsError}</p> : upcomingAppointments.length ? <div className="appointment-list">{upcomingAppointments.slice(0, 3).map((appointment) => <article className="appointment-item" key={appointment.id}><div className="appointment-date"><strong>{appointment.date.split(",")[0].slice(0, 3)}</strong><span>{appointment.date.match(/\d+/)?.[0] || "18"}</span></div><div className="appointment-details"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}<small><Clock3 size={12} /> {appointment.time} · {appointment.type}{appointment.consultationFee ? ` · ${formatINR(appointment.consultationFee)}` : ""}</small>{appointment.type === "Video call" && <button className="appointment-join" onClick={() => onVideo(appointment)}><Video size={13} /> Join video room</button>}</div><button className="remove-appointment" title="Cancel appointment" onClick={() => cancelAppointment(appointment.id)}><X size={15} /></button></article>)}</div> : <div className="empty-appointments"><span><CalendarDays size={20} /></span><strong>Nothing on your calendar yet</strong><small>Book a visit to start your care journey.</small><button className="text-button" onClick={() => onBook(null)}>Find a specialist <ArrowRight size={14} /></button></div>}
           </section>
         </div>
         <div className="dashboard-tip"><span><Sparkles size={17} /></span><p><strong>A small reminder:</strong> regular check-ins can make a big difference. You're doing great.</p><button onClick={() => document.getElementById("specialists")?.scrollIntoView({ behavior: "smooth" })}>Explore care <ArrowRight size={14} /></button></div>
@@ -546,33 +515,98 @@ function Dashboard({ user, appointments, onBook, onVideo, onBack, onCancel }) {
   );
 }
 
-function AdminDashboard({ appointments, onBack, onStatusChange }) {
-  const sortedAppointments = [...appointments].sort((a, b) => Number(b.id) - Number(a.id));
+function AdminDashboard({ onBack, onLogout }) {
+  const [appointments, setAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [creatingRoomId, setCreatingRoomId] = useState("");
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const sortedAppointments = appointments;
   const confirmedCount = appointments.filter((appointment) => (appointment.status || "Confirmed") === "Confirmed").length;
   const completedCount = appointments.filter((appointment) => appointment.status === "Completed").length;
+
+  useEffect(() => {
+    let active = true;
+    let requestInFlight = false;
+    const refresh = async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const { appointments: records } = await apiRequest("/api/admin/appointments");
+        if (active) {
+          setAppointments(records);
+          setError("");
+        }
+      } catch (reason) {
+        if (active) setError(reason.message);
+      } finally {
+        requestInFlight = false;
+        if (active) setLoading(false);
+      }
+    };
+    refresh();
+    const intervalId = window.setInterval(refresh, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [refreshVersion]);
+
+  const updateStatus = async (id, status) => {
+    setError("");
+    try {
+      const { appointment } = await apiRequest(`/api/admin/appointments/${id}/status`, { method: "PATCH", body: { status } });
+      setAppointments((current) => current.map((item) => item.id === id ? appointment : item));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not update the booking.");
+    }
+  };
+
+  const createVideoRoom = async (id) => {
+    setError("");
+    setCreatingRoomId(id);
+    try {
+      const { appointment } = await apiRequest(`/api/admin/appointments/${id}/video-room`, { method: "POST", body: {} });
+      setAppointments((current) => current.map((item) => item.id === id ? appointment : item));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create the video room.");
+    } finally {
+      setCreatingRoomId("");
+    }
+  };
+
+  const signOut = async () => {
+    setError("");
+    try {
+      await onLogout();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not sign out.");
+    }
+  };
 
   return (
     <main className="dashboard-page admin-page">
       <div className="dashboard-shell">
         <div className="dashboard-topbar">
           <button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Back to website</button>
-          <span className="admin-mode"><ShieldCheck size={14} /> DEMO ADMIN</span>
+          <div className="admin-topbar-actions"><span className="admin-mode"><ShieldCheck size={14} /> ADMIN</span><button className="back-link" onClick={signOut}>Sign out</button></div>
         </div>
         <section className="dashboard-welcome">
           <div><span className="eyebrow">CARE TEAM WORKSPACE</span><h1>Booking inbox</h1><p>Review appointment requests and manage their status.</p></div>
-          <span className="admin-local-badge"><ClipboardList size={15} /> Local demo data</span>
+          <span className="admin-local-badge"><ClipboardList size={15} /> Shared booking data</span>
         </section>
         <div className="dashboard-stats admin-stats">
-          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">ALL BOOKINGS</span><strong>{appointments.length}</strong><small>Saved on this device</small></div>
+          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">ALL BOOKINGS</span><strong>{appointments.length}</strong><small>Saved to shared storage</small></div>
           <div className="stat-card"><span className="stat-icon lavender-icon"><Clock3 size={18} /></span><span className="stat-label">CONFIRMED</span><strong>{confirmedCount}</strong><small>Awaiting consultation</small></div>
           <div className="stat-card"><span className="stat-icon peach-icon"><CheckCircle2 size={18} /></span><span className="stat-label">COMPLETED</span><strong>{completedCount}</strong><small>Care visits completed</small></div>
         </div>
         <section className="admin-bookings-panel">
           <div className="admin-panel-heading">
-            <div><h2>All appointment requests</h2><p>Patient contact information is provided at booking.</p></div>
-            <span className="booking-count">{appointments.length} total</span>
+          <div><h2>All appointment requests</h2><p>Patient contact information is provided at booking.</p></div>
+          <div className="admin-panel-actions"><span className="booking-count">{appointments.length} total</span><button className="period-button" onClick={() => { setLoading(true); setRefreshVersion((version) => version + 1); }}>Refresh</button></div>
           </div>
-          {sortedAppointments.length ? (
+          {error && <p className="video-room-error" role="alert">{error}</p>}
+          {loading ? <div className="admin-empty"><strong>Loading shared bookings…</strong></div> : sortedAppointments.length ? (
             <div className="admin-booking-list">
               {sortedAppointments.map((appointment) => (
                 <article className="admin-booking-row" key={appointment.id}>
@@ -582,15 +616,18 @@ function AdminDashboard({ appointments, onBack, onStatusChange }) {
                   </div>
                   <div className="booking-visit"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}{appointment.consultationFee && <span>Fee: {formatINR(appointment.consultationFee)}</span>}</div>
                   <div className="booking-when"><strong>{appointment.date}</strong><span><Clock3 size={12} /> {appointment.time} · {appointment.type}</span></div>
-                  <label className="booking-status-control"><span>Status</span><select aria-label={`Update status for ${appointment.patientName || "patient"} booking`} value={appointment.status || "Confirmed"} onChange={(event) => onStatusChange(appointment.id, event.target.value)}><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></label>
+                  <label className="booking-status-control"><span>Status</span><select aria-label={`Update status for ${appointment.patientName || "patient"} booking`} value={appointment.status || "Confirmed"} onChange={(event) => updateStatus(appointment.id, event.target.value)}><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></label>
+                  {appointment.type === "Video call" && (appointment.doctorJoinUrl
+                    ? <a className="admin-video-link" href={appointment.doctorJoinUrl} target="_blank" rel="noreferrer">Join as doctor <ArrowUpRight size={13} /></a>
+                    : <button className="admin-video-link" onClick={() => createVideoRoom(appointment.id)} disabled={creatingRoomId === appointment.id}>{creatingRoomId === appointment.id ? "Creating room…" : "Create video room"}</button>)}
                 </article>
               ))}
             </div>
           ) : (
-            <div className="admin-empty"><span><CalendarDays size={22} /></span><strong>No bookings yet</strong><p>New appointments will appear here after a patient books a consultation.</p><button className="text-button" onClick={onBack}>Return to the website <ArrowRight size={14} /></button></div>
+            <div className="admin-empty"><span><CalendarDays size={22} /></span><strong>No bookings yet</strong><p>New appointments will appear here for patients on any device.</p><button className="text-button" onClick={onBack}>Return to the website <ArrowRight size={14} /></button></div>
           )}
         </section>
-        <p className="admin-disclaimer"><ShieldCheck size={14} /> Demo only: bookings are stored in this browser's localStorage. This page is not secured and is not suitable for real patient data.</p>
+        <p className="admin-disclaimer"><ShieldCheck size={14} /> Demo application: booking information is stored in shared PostgreSQL. Do not enter real patient information until production security and privacy requirements are reviewed.</p>
       </div>
     </main>
   );
@@ -600,14 +637,19 @@ function AdminLogin({ onBack, onAuthenticate }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    if (username.trim() !== DEMO_ADMIN_CREDENTIALS.username || password !== DEMO_ADMIN_CREDENTIALS.password) {
-      setError("That username or password doesn't match the demo admin account.");
-      return;
+    setError("");
+    setSubmitting(true);
+    try {
+      await onAuthenticate({ username: username.trim(), password });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not sign in.");
+    } finally {
+      setSubmitting(false);
     }
-    onAuthenticate();
   };
 
   return (
@@ -618,17 +660,16 @@ function AdminLogin({ onBack, onAuthenticate }) {
           <span className="admin-login-icon"><ShieldCheck size={23} /></span>
           <span className="eyebrow">MEDICONNECT CARE TEAM</span>
           <h1>Admin sign in</h1>
-          <p>Sign in to view and manage consultation bookings saved in this browser.</p>
+          <p>Sign in to view and manage bookings shared across devices.</p>
           <form onSubmit={submit}>
             <label className="field-label" htmlFor="admin-username">Username</label>
             <input id="admin-username" className="form-input" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" placeholder="Enter admin username" required />
             <label className="field-label" htmlFor="admin-password">Password</label>
             <input id="admin-password" className="form-input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="Enter admin password" required />
             {error && <p className="form-error">{error}</p>}
-            <button className="primary-button full-button" type="submit">Sign in to admin <ArrowRight size={16} /></button>
+            <button className="primary-button full-button" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in to admin"} <ArrowRight size={16} /></button>
           </form>
-          <div className="admin-demo-credentials"><strong>Demo credentials</strong><span>Username: <code>admin</code></span><span>Password: <code>care2026-demo</code></span></div>
-          <p className="admin-disclaimer"><ShieldCheck size={14} /> Demo-only sign-in. Credentials are visible in frontend code; do not use real patient information.</p>
+          <p className="admin-disclaimer"><ShieldCheck size={14} /> Admin credentials are configured securely in the server environment.</p>
         </section>
       </div>
     </main>
@@ -636,7 +677,14 @@ function AdminLogin({ onBack, onAuthenticate }) {
 }
 
 function App() {
-  const [appointments, setAppointments] = useState(() => readStored("mediconnect-appointments", []));
+  const [appointments, setAppointments] = useState([]);
+  const [patientTokens, setPatientTokens] = useState(() => {
+    const stored = readStored("mediconnect-patient-tokens", []);
+    return Array.isArray(stored) ? stored : [];
+  });
+  const [appointmentsLoading, setAppointmentsLoading] = useState(true);
+  const [appointmentsError, setAppointmentsError] = useState("");
+  const [patientRefreshVersion, setPatientRefreshVersion] = useState(0);
   const [user, setUser] = useState(() => readStored("mediconnect-user", null));
   const [modal, setModal] = useState(null);
   const [showDashboard, setShowDashboard] = useState(false);
@@ -647,8 +695,35 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
-    window.localStorage.setItem("mediconnect-appointments", JSON.stringify(appointments));
-  }, [appointments]);
+    let active = true;
+    let requestInFlight = false;
+    const refresh = async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      setAppointmentsLoading(true);
+      try {
+        const { appointments: records } = await apiRequest("/api/patient/appointments", { method: "POST", body: { accessTokens: patientTokens } });
+        if (active) {
+          setAppointments(records);
+          setAppointmentsError("");
+        }
+      } catch (reason) {
+        if (active) setAppointmentsError(reason.message);
+      } finally {
+        requestInFlight = false;
+        if (active) setAppointmentsLoading(false);
+      }
+    };
+    refresh();
+    const intervalId = window.setInterval(refresh, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [patientTokens, patientRefreshVersion]);
+  useEffect(() => {
+    window.localStorage.setItem("mediconnect-patient-tokens", JSON.stringify(patientTokens));
+  }, [patientTokens]);
   useEffect(() => {
     if (user) window.localStorage.setItem("mediconnect-user", JSON.stringify(user));
   }, [user]);
@@ -660,7 +735,7 @@ function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
   const openBooking = (doctor) => setModal({ type: "booking", doctor });
-  const openVideoConsultation = (doctor) => setModal({ type: "video", doctor });
+  const openVideoConsultation = (doctor) => setModal({ type: "booking", doctor, consultationType: "Video call" });
   const openAppointmentVideo = (appointment) => {
     const doctor = doctors.find((candidate) => candidate.name === appointment.doctor) || {
       name: appointment.doctor,
@@ -668,14 +743,36 @@ function App() {
       location: "MediConnect",
       initials: appointment.doctor.split(" ").map((part) => part[0]).slice(0, 2).join(""),
     };
-    openVideoConsultation(doctor);
+    setModal({ type: "video", doctor, appointment });
   };
   const openAdmin = () => {
     setShowAdmin(true);
     setShowDashboard(false);
+    setAdminAuthenticated(false);
     setMobileMenu(false);
   };
-  const saveAppointment = (appointment) => setAppointments((current) => [appointment, ...current]);
+  const saveAppointment = async (appointment) => {
+    const result = await apiRequest("/api/appointments", { method: "POST", body: appointment });
+    setPatientTokens((current) => [...new Set([result.accessToken, ...current])].slice(0, 50));
+    setAppointments((current) => [result.appointment, ...current]);
+    setAppointmentsError("");
+    return result.appointment;
+  };
+  const cancelAppointment = async (id) => {
+    const { appointment } = await apiRequest(`/api/patient/appointments/${id}/cancel`, {
+      method: "POST",
+      body: { accessTokens: patientTokens },
+    });
+    setAppointments((current) => current.map((item) => item.id === id ? appointment : item));
+  };
+  const authenticateAdmin = async ({ username, password }) => {
+    await apiRequest("/api/admin/login", { method: "POST", body: { username, password } });
+    setAdminAuthenticated(true);
+  };
+  const logoutAdmin = async () => {
+    await apiRequest("/api/admin/logout", { method: "POST", body: {} });
+    setAdminAuthenticated(false);
+  };
   const submitSearch = (event) => {
     event.preventDefault();
     setSearchOpen(true);
@@ -685,11 +782,10 @@ function App() {
   if (showAdmin) {
     return adminAuthenticated ? (
       <AdminDashboard
-        appointments={appointments}
         onBack={() => setShowAdmin(false)}
-        onStatusChange={(id, status) => setAppointments((current) => current.map((appointment) => appointment.id === id ? { ...appointment, status } : appointment))}
+        onLogout={logoutAdmin}
       />
-    ) : <AdminLogin onBack={() => setShowAdmin(false)} onAuthenticate={() => setAdminAuthenticated(true)} />;
+    ) : <AdminLogin onBack={() => setShowAdmin(false)} onAuthenticate={authenticateAdmin} />;
   }
 
   if (showDashboard) {
@@ -698,14 +794,17 @@ function App() {
         <Dashboard
           user={user}
           appointments={appointments}
+          appointmentsLoading={appointmentsLoading}
+          appointmentsError={appointmentsError}
           onBook={openBooking}
           onVideo={openAppointmentVideo}
           onBack={() => setShowDashboard(false)}
-          onCancel={(id) => setAppointments((current) => current.filter((item) => item.id !== id))}
+          onCancel={cancelAppointment}
+          onRefresh={() => setPatientRefreshVersion((version) => version + 1)}
         />
         <AnimatePresence>
-          {modal?.type === "booking" && <BookingModal doctor={modal.doctor} user={user} onClose={() => setModal(null)} onSave={saveAppointment} onViewDashboard={() => { setModal(null); setShowDashboard(true); }} />}
-          {modal?.type === "video" && <VideoConferenceModal doctor={modal.doctor} onClose={() => setModal(null)} />}
+          {modal?.type === "booking" && <BookingModal key={`${modal.doctor?.id || "default"}-${modal.consultationType || "default"}`} doctor={modal.doctor} user={user} initialType={modal.consultationType} onClose={() => setModal(null)} onSave={saveAppointment} onViewDashboard={() => { setModal(null); setShowDashboard(true); }} />}
+          {modal?.type === "video" && <VideoConferenceModal doctor={modal.doctor} appointment={modal.appointment} onClose={() => setModal(null)} />}
         </AnimatePresence>
       </>
     );
@@ -816,9 +915,9 @@ function App() {
       <footer className="site-footer"><div className="footer-main section-wrap"><div className="footer-brand"><Logo onClick={() => goTo("home")} /><p>Making thoughtful, trusted healthcare feel a little closer — wherever you call home.</p><div className="footer-social"><button aria-label="Instagram">ig</button><button aria-label="LinkedIn">in</button><button aria-label="Facebook">f</button></div></div><div className="footer-links"><div><strong>Explore</strong><button onClick={() => goTo("specialists")}>Find a doctor</button><button onClick={() => goTo("destinations")}>Medical travel</button><button onClick={() => goTo("how-it-works")}>How it works</button></div><div><strong>For your care</strong><button onClick={() => openBooking(null)}>Book a consultation</button><button onClick={() => user ? setShowDashboard(true) : setModal({ type: "signin" })}>Patient dashboard</button><button onClick={() => goTo("about")}>Our story</button></div><div><strong>Need a hand?</strong><button onClick={openAdmin}>Admin booking inbox</button><button onClick={() => openBooking(null)}>Talk to a coordinator</button><button onClick={() => openBooking(null)}>Help & support</button></div></div></div><div className="footer-bottom section-wrap"><span>© 2026 MediConnect Health, Inc.</span><span><button>Privacy</button><button>Terms</button><button><Globe2 size={13} /> English (US) <ChevronDown size={13} /></button></span><span className="footer-made">Made with care, everywhere <Heart size={12} fill="currentColor" /></span></div></footer>
 
       <AnimatePresence>
-        {modal?.type === "booking" && <BookingModal doctor={modal.doctor} user={user} onClose={() => setModal(null)} onSave={saveAppointment} onViewDashboard={() => { setModal(null); setShowDashboard(true); }} />}
+        {modal?.type === "booking" && <BookingModal key={`${modal.doctor?.id || "default"}-${modal.consultationType || "default"}`} doctor={modal.doctor} user={user} initialType={modal.consultationType} onClose={() => setModal(null)} onSave={saveAppointment} onViewDashboard={() => { setModal(null); setShowDashboard(true); }} />}
         {modal?.type === "signin" && <SignInModal onClose={() => setModal(null)} onSignIn={setUser} />}
-        {modal?.type === "video" && <VideoConferenceModal doctor={modal.doctor} onClose={() => setModal(null)} />}
+        {modal?.type === "video" && <VideoConferenceModal doctor={modal.doctor} appointment={modal.appointment} onClose={() => setModal(null)} />}
       </AnimatePresence>
     </>
   );
