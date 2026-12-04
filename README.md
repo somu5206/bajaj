@@ -1,6 +1,8 @@
 # MediConnect – India Doctor Directory
 
-MediConnect is a React/Vite static site with an India-focused doctor and hospital directory. Doctor names, qualifications, and hospital affiliations are sourced from public Medanta and Narayana Health directories; each doctor card links to its source. Hospital cards open internal MediConnect detail pages and do not navigate to provider websites. MediConnect is not affiliated with or endorsed by those providers.
+MediConnect is a React/Vite static site with an India-focused doctor and hospital directory. Doctor names, qualifications, and hospital affiliations are sourced from public hospital directories. Hospital cards and doctor profile buttons open internal MediConnect pages and do not navigate to provider websites. MediConnect is not affiliated with or endorsed by those providers.
+
+Doctor profiles are limited to information verified in public hospital listings. Current AIIMS and Apollo Proton profiles and Tata Memorial faculty records are included; the AIIMS listing does not publish Dr. Nikhil Tandon's qualifications, so his hospital role is shown instead. Initials are used where an openly licensed, reusable doctor portrait was not confirmed. CMC Vellore has no individual doctor profile yet because its public department page does not identify a doctor with verifiable credentials.
 
 Hospital photos are bundled locally and attributed on their detail pages:
 - [AIIMS New Delhi](https://commons.wikimedia.org/wiki/File:All_India_Institute_of_Medical_Science_New_Delhi_during_COVID-19_pandemic_in_Delhi_IMG_20210316_092102.jpg) by Sumita Roy Dutta (CC BY-SA 4.0).
@@ -10,7 +12,12 @@ Hospital photos are bundled locally and attributed on their detail pages:
 - [Tata Memorial Hospital](https://commons.wikimedia.org/wiki/File:Homi_Bhabha_Block_at_Tata_Memorial_Hospital_Mumbai.jpg) by Reetesh Chaurasia (CC BY-SA 4.0).
 - [Christian Medical College, Vellore](https://commons.wikimedia.org/wiki/File:CMCH_Vellore.JPG) by Lubap (CC BY 3.0).
 
-Landmark photo credits are plain text and do not link away from the site.
+The landmark gallery and its photos have been removed. The destination cards for Kerala, Goa, and Pahalgam are informational and stay on this site.
+
+Destination photos are bundled locally:
+- [Kerala Backwaters near Nedumudy](https://commons.wikimedia.org/wiki/File:Kerala_Backwaters_near_Nedumudy_-_1.jpg) by Ingo Mehling (CC BY-SA 4.0).
+- [Mandrem Beach and River, Goa](https://commons.wikimedia.org/wiki/File:Mandrem_Beach_and_Mandrem_River,_Mandrem,_Goa,_India.jpg) by Vyacheslav Argenberg (CC BY 4.0).
+- [Pahalgam Valley](https://commons.wikimedia.org/wiki/File:Pahalgam_Valley.jpg) by KennyOMG (CC BY-SA 3.0).
 
 Consultation fees and schedules are not published because they have not been verified. Contact the hospital directly to confirm qualifications, current fees, availability, and appointment details. The booking form saves a MediConnect request; it does not reserve a hospital slot or confirm an appointment with a listed doctor.
 

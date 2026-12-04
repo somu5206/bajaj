@@ -262,27 +262,30 @@ const hospitals = [
   },
 ];
 
-const indiaPlaces = [
+const indiaDestinations = [
   {
-    name: "India Gate",
-    city: "New Delhi",
-    image: "/images/india-gate.jpg",
-    imageAlt: "India Gate war memorial in New Delhi",
-    credit: "AKS.9955 · CC BY-SA 4.0",
+    name: "Kerala Backwaters",
+    city: "Alappuzha, Kerala",
+    description: "Cruise quiet canals lined with palms and village life.",
+    image: "/images/kerala-backwaters.jpg",
+    imageAlt: "Backwaters near Nedumudy in Kerala",
+    credit: "Ingo Mehling · CC BY-SA 4.0 · Wikimedia Commons",
   },
   {
-    name: "Hawa Mahal",
-    city: "Jaipur, Rajasthan",
-    image: "/images/hawa-mahal.jpg",
-    imageAlt: "East facade of Hawa Mahal in Jaipur",
-    credit: "Chainwit. · CC BY-SA 4.0",
+    name: "Goa Coast",
+    city: "Mandrem, Goa",
+    description: "Relax along the coast, beaches, and river estuaries.",
+    image: "/images/goa-coast.jpg",
+    imageAlt: "Mandrem Beach and river in Goa",
+    credit: "Vyacheslav Argenberg · CC BY 4.0 · Wikimedia Commons",
   },
   {
-    name: "Gateway of India",
-    city: "Mumbai, Maharashtra",
-    image: "/images/gateway-of-india.jpg",
-    imageAlt: "Gateway of India monument in Mumbai",
-    credit: "A.Savin · Free Art License",
+    name: "Pahalgam Valley",
+    city: "Jammu and Kashmir",
+    description: "Explore Himalayan landscapes and the Lidder Valley.",
+    image: "/images/pahalgam-valley.jpg",
+    imageAlt: "Lidder Valley near Pahalgam in Jammu and Kashmir",
+    credit: "KennyOMG · CC BY-SA 3.0 · Wikimedia Commons",
   },
 ];
 
@@ -335,11 +338,11 @@ function DemoModeNotice() {
   );
 }
 
-function DoctorCard({ doctor, onBook, onVideo }) {
+function DoctorCard({ doctor, onBook, onVideo, onProfile }) {
   return (
     <article className="doctor-card">
       <div className={`doctor-image ${doctor.color}`}>
-        <span className="doctor-initials" aria-hidden="true">{doctor.initials}</span>
+        {doctor.image ? <img src={doctor.image} alt={`${doctor.name} portrait`} /> : <span className="doctor-initials" aria-hidden="true">{doctor.initials}</span>}
         <span className="doctor-verified"><Hospital size={14} /> Hospital listing</span>
         <button className="heart-button" aria-label={`Save ${doctor.name}`}><Heart size={17} /></button>
       </div>
@@ -348,9 +351,14 @@ function DoctorCard({ doctor, onBook, onVideo }) {
           <div><h3>{doctor.name}</h3><span>{doctor.specialty}</span></div>
         </div>
         <div className="doctor-meta"><span><MapPin size={14} />{doctor.location}</span></div>
-        <p className="doctor-qualification"><strong>Qualifications</strong>{doctor.qualification}</p>
+        {(doctor.qualification || doctor.position) && (
+          <p className="doctor-qualification">
+            <strong>{doctor.qualification ? "Qualifications" : "Hospital role"}</strong>
+            {doctor.qualification || doctor.position}
+          </p>
+        )}
         <div className="doctor-hospital"><span><Hospital size={13} />{doctor.hospital}</span><strong>Confirm fee</strong></div>
-        <a className="doctor-profile-link" href={doctor.profileUrl} target="_blank" rel="noreferrer">View hospital profile <ArrowUpRight size={13} /></a>
+        <button className="doctor-profile-link" type="button" onClick={() => onProfile(doctor)}>View profile on MediConnect <ArrowRight size={13} /></button>
         <div className="doctor-card-bottom">
           <span className="availability-note">Confirm availability with hospital</span>
           <div className="doctor-actions">
@@ -360,6 +368,43 @@ function DoctorCard({ doctor, onBook, onVideo }) {
         </div>
       </div>
     </article>
+  );
+}
+
+function DoctorProfilePage({ doctor, onBack, onBook, onVideo }) {
+  return (
+    <main className="hospital-detail-page">
+      <section className="hospital-detail-hero">
+        <div className="section-wrap">
+          <button className="hospital-back-button" onClick={onBack}><ArrowLeft size={16} /> Back to directory</button>
+          <div className="hospital-detail-layout doctor-profile-layout">
+            <div className="hospital-detail-copy">
+              <span className="eyebrow">INDIAN DOCTOR PROFILE</span>
+              <div className={`doctor-profile-photo ${doctor.color || ""}`}>
+                {doctor.image ? <img src={doctor.image} alt={`${doctor.name} portrait`} /> : <span>{doctor.initials}</span>}
+              </div>
+              <h1>{doctor.name}</h1>
+              <p>{doctor.specialty}</p>
+              <div className="hospital-detail-meta">
+                <span><MapPin size={15} />{doctor.location}</span>
+                <span><Hospital size={15} />{doctor.hospital}</span>
+              </div>
+            </div>
+            <section className="doctor-profile-information">
+              <span className="eyebrow">PROFILE INFORMATION</span>
+              <h2>{doctor.qualification ? "Qualifications" : "Hospital role"}</h2>
+              <p>{doctor.qualification || doctor.position}</p>
+              <p className="doctor-profile-source">Profile details are shown here on MediConnect. Confirm current details directly with the hospital.</p>
+              {doctor.photoCredit && <small className="doctor-photo-credit">{doctor.photoCredit}</small>}
+              <div className="doctor-profile-actions">
+                <button className="primary-button" onClick={() => onBook(doctor)}>Request consultation <ArrowRight size={15} /></button>
+                <button className="outline-button" onClick={() => onVideo(doctor)}><Video size={15} /> Video request</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
 
@@ -877,7 +922,7 @@ function AdminLogin({ onBack, onAuthenticate, cloudConfigured }) {
   );
 }
 
-function HospitalDetailPage({ hospital, doctors, onBack }) {
+function HospitalDetailPage({ hospital, doctors, onBack, onDoctorClick }) {
   const listedDoctors = doctors.filter((doctor) => doctor.hospital.includes(hospital.name));
 
   return (
@@ -923,10 +968,15 @@ function HospitalDetailPage({ hospital, doctors, onBack }) {
           {listedDoctors.length ? (
             <div className="hospital-doctor-grid">
               {listedDoctors.map((doctor) => (
-                <article className="hospital-doctor-card" key={doctor.id}>
-                  <span className="hospital-doctor-avatar">{doctor.initials}</span>
-                  <div><h3>{doctor.name}</h3><strong>{doctor.specialty}</strong><p>{doctor.qualification}</p></div>
-                </article>
+                <button className="hospital-doctor-card" type="button" key={doctor.id} onClick={() => onDoctorClick(doctor)}>
+                  {doctor.image ? <img className="hospital-doctor-avatar" src={doctor.image} alt="" /> : <span className="hospital-doctor-avatar">{doctor.initials}</span>}
+                  <div>
+                    <h3>{doctor.name}</h3>
+                    <strong>{doctor.specialty}</strong>
+                    {(doctor.qualification || doctor.position) && <p>{doctor.qualification || doctor.position}</p>}
+                  </div>
+                  <span className="hospital-doctor-view">View profile</span>
+                </button>
               ))}
             </div>
           ) : (
@@ -962,6 +1012,7 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState(null);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -1004,6 +1055,7 @@ function App() {
     setMobileMenu(false);
     setShowDashboard(false);
     setShowAdmin(false);
+    if (selectedDoctor) setSelectedDoctor(null);
     if (selectedHospital) {
       setSelectedHospital(null);
       window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 0);
@@ -1012,8 +1064,13 @@ function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
   const openHospital = (hospital) => {
+    setSelectedDoctor(null);
     setSelectedHospital(hospital);
     setMobileMenu(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openDoctorProfile = (doctor) => {
+    setSelectedDoctor(doctor);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const openBooking = (doctor) => setModal({ type: "booking", doctor });
@@ -1119,8 +1176,10 @@ function App() {
       </header>
 
       <DemoModeNotice />
-      {selectedHospital ? (
-        <HospitalDetailPage hospital={selectedHospital} doctors={doctors} onBack={() => goTo("destinations")} />
+      {selectedDoctor ? (
+        <DoctorProfilePage doctor={selectedDoctor} onBack={() => setSelectedDoctor(null)} onBook={openBooking} onVideo={openVideoConsultation} />
+      ) : selectedHospital ? (
+        <HospitalDetailPage hospital={selectedHospital} doctors={doctors} onBack={() => goTo("destinations")} onDoctorClick={openDoctorProfile} />
       ) : (
       <main>
         <section className="hero-section" id="home">
@@ -1143,9 +1202,9 @@ function App() {
               <div className="hero-proof"><Hospital size={15} /><span>Public doctor profiles · India</span></div>
             </div>
 
-            <div className="hero-visual" aria-label="India Gate photograph with MediConnect directory information">
+            <div className="hero-visual" aria-label="Indian destination photo with MediConnect directory information">
               <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
-              <div className="hero-photo-wrap"><img className="hero-feature-photo" src="/images/india-gate.jpg" alt="India Gate war memorial in New Delhi" /><div className="photo-shade" /></div>
+              <div className="hero-photo-wrap"><img className="hero-feature-photo" src="/images/pahalgam-valley.jpg" alt="Lidder Valley near Pahalgam in Jammu and Kashmir" /><div className="photo-shade" /></div>
               <div className="float-pill doctor-float"><span className="mini-doctor-avatar"><Stethoscope size={16} /></span><span><strong>Indian specialists</strong><small>Profiles published by hospitals</small></span></div>
               <div className="float-pill secure-float"><span className="secure-float-icon"><ShieldCheck size={17} /></span><span><strong>Check before booking</strong><small>Confirm details with the hospital</small></span></div>
               <div className="video-card">
@@ -1168,10 +1227,10 @@ function App() {
 
         <section className="doctors-section" id="specialists">
           <div className="section-wrap">
-            <SectionHeading eyebrow="PUBLIC HOSPITAL PROFILES" title={<>Meet specialists<br /><span>based in India.</span></>} description="Qualifications and hospital affiliations are linked to public hospital listings. Fees and schedules are not verified here." action={<button className="outline-button" onClick={() => setSearchOpen((open) => !open)}>Browse all doctors <ArrowRight size={15} /></button>} />
+            <SectionHeading eyebrow="PUBLIC HOSPITAL PROFILES" title={<>Meet specialists<br /><span>based in India.</span></>} description="Qualifications and hospital affiliations are shown here from public hospital information. Fees and schedules are not verified here." action={<button className="outline-button" onClick={() => setSearchOpen((open) => !open)}>Browse all doctors <ArrowRight size={15} /></button>} />
             {searchOpen && <div className="results-bar"><span>{searchQuery ? <>Showing specialists for <strong>“{searchQuery}”</strong></> : "All hospital-listed specialist profiles"}</span><button onClick={() => { setSearchQuery(""); setSearchOpen(false); }}>Clear search <X size={14} /></button></div>}
             <div className="doctors-grid">
-              {filteredDoctors.length ? filteredDoctors.map((doctor) => <DoctorCard doctor={doctor} onBook={openBooking} onVideo={openVideoConsultation} key={doctor.name} />) : <div className="doctor-empty"><Search size={20} /><strong>No specialists found for “{searchQuery}”</strong><span>Try another doctor, specialty, or Indian city.</span><button className="text-button" onClick={() => setSearchQuery("")}>Show all specialists <ArrowRight size={14} /></button></div>}
+              {filteredDoctors.length ? filteredDoctors.map((doctor) => <DoctorCard doctor={doctor} onBook={openBooking} onVideo={openVideoConsultation} onProfile={openDoctorProfile} key={doctor.name} />) : <div className="doctor-empty"><Search size={20} /><strong>No specialists found for “{searchQuery}”</strong><span>Try another doctor, specialty, or Indian city.</span><button className="text-button" onClick={() => setSearchQuery("")}>Show all specialists <ArrowRight size={14} /></button></div>}
             </div>
             <div className="doctor-footnote"><span><ShieldCheck size={16} /> No hospital affiliation is implied. Confirm fees, availability, and appointments directly with the hospital.</span><button onClick={() => goTo("destinations")}>Browse hospitals <ArrowRight size={14} /></button></div>
           </div>
@@ -1179,37 +1238,36 @@ function App() {
 
         <section className="how-section section-wrap" id="how-it-works">
           <div className="how-visual">
-            <div className="how-image"><img src="/images/hawa-mahal.jpg" alt="Hawa Mahal palace in Jaipur, India" loading="lazy" /><div className="how-image-tint" /></div>
+            <div className="how-image"><img src="/images/kerala-backwaters.jpg" alt="Backwaters near Nedumudy in Kerala" loading="lazy" /><div className="how-image-tint" /></div>
             <div className="care-note"><span className="care-note-icon"><HeartPulse size={17} /></span><span><strong>Use official sources</strong><small>Check the hospital listing for updates.</small></span></div>
             <div className="care-number">01<span>—</span>03</div>
           </div>
           <div className="how-content"><span className="eyebrow">HOW THIS DIRECTORY WORKS</span><h2>Review details.<br /><span>Confirm directly.</span></h2><p>MediConnect displays public doctor and hospital information. It is not connected to hospital scheduling systems.</p>
-            <div className="steps-list"><div className="step"><span>01</span><div><strong>Browse doctor profiles</strong><small>Check each specialist's qualifications and official hospital profile.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>02</span><div><strong>Contact the hospital</strong><small>Confirm current fees, availability, and appointment arrangements directly.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>03</span><div><strong>Save a MediConnect request</strong><small>The request is not a hospital booking or a confirmed video consultation.</small></div><span className="step-check"><Check size={14} /></span></div></div>
+            <div className="steps-list"><div className="step"><span>01</span><div><strong>Browse doctor profiles</strong><small>Review the qualifications and hospital information shown on this website.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>02</span><div><strong>Contact the hospital</strong><small>Confirm current fees, availability, and appointment arrangements directly.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>03</span><div><strong>Save a MediConnect request</strong><small>The request is not a hospital booking or a confirmed video consultation.</small></div><span className="step-check"><Check size={14} /></span></div></div>
             <button className="primary-button" onClick={() => goTo("destinations")}>View Indian hospitals <ArrowRight size={16} /></button>
           </div>
         </section>
 
         <section className="travel-section" id="destinations">
           <div className="travel-inner section-wrap">
-            <SectionHeading eyebrow="INDIAN HOSPITALS" title={<>Leading hospitals<br /><span>across India.</span></>} description="Select a hospital to view its information on this website." />
-            <div className="india-feature">
-              <img src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1400&q=85" alt="The Taj Mahal in Agra, India" loading="lazy" />
-              <div className="india-feature-copy"><span>INDIA</span><h3>Care options from across the country</h3><p>Contact the hospital directly to check current services, fees, and appointment availability.</p></div>
+            <SectionHeading eyebrow="DISCOVER INDIA" title={<>Explore destinations<br /><span>across India.</span></>} description="A few places to inspire your next trip, with photos and information kept right here." />
+            <div className="destination-grid">
+              {indiaDestinations.map((destination) => (
+                <article className="destination-card" key={destination.name}>
+                  <img src={destination.image} alt={destination.imageAlt} loading="lazy" />
+                  <div className="destination-card-copy">
+                    <span>{destination.city}</span>
+                    <h3>{destination.name}</h3>
+                    <p>{destination.description}</p>
+                    <small>{destination.credit}</small>
+                  </div>
+                </article>
+              ))}
             </div>
-            <div className="india-gallery">
-              <div className="india-gallery-heading"><span className="eyebrow">INDIA IN PICTURES</span><h3>Landmarks across the country</h3></div>
-              <div className="india-photo-grid">
-                {indiaPlaces.map((place) => (
-                  <figure className="india-photo-card" key={place.name}>
-                    <img src={place.image} alt={place.imageAlt} loading="lazy" />
-                    <figcaption>
-                      <strong>{place.name}</strong>
-                      <span>{place.city}</span>
-                      <span className="photo-credit">Photo: {place.credit} · Wikimedia Commons</span>
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
+            <div className="hospital-directory-heading">
+              <span className="eyebrow">INDIAN HOSPITALS</span>
+              <h3>Hospital profiles on MediConnect</h3>
+              <p>Select a hospital to see its information and listed doctors on this website.</p>
             </div>
             <div className="hospital-grid">
               {hospitals.map((hospital) => (
@@ -1228,7 +1286,7 @@ function App() {
         </section>
 
         <section className="cta-section section-wrap">
-          <div className="cta-card"><div className="cta-decoration cta-decoration-one" /><div className="cta-decoration cta-decoration-two" /><div className="cta-copy"><span className="eyebrow">INDIA HEALTH DIRECTORY</span><h2>Find a specialist<br />in <em>India.</em></h2><p>Review public doctor profiles, check official hospital sources, and confirm every detail directly with the provider.</p><button className="cta-button" onClick={() => goTo("specialists")}>Browse specialists <ArrowRight size={16} /></button></div><div className="cta-art" aria-hidden="true"><div className="cta-art-ring ring-one" /><div className="cta-art-ring ring-two" /><div className="cta-art-cross"><Plus size={53} strokeWidth={1.6} /></div><div className="cta-art-leaf leaf-one" /><div className="cta-art-leaf leaf-two" /><span className="cta-art-dot dot-one" /><span className="cta-art-dot dot-two" /></div></div>
+          <div className="cta-card"><div className="cta-decoration cta-decoration-one" /><div className="cta-decoration cta-decoration-two" /><div className="cta-copy"><span className="eyebrow">INDIA HEALTH DIRECTORY</span><h2>Find a specialist<br />in <em>India.</em></h2><p>Review doctor profiles on this website and confirm every detail directly with the provider.</p><button className="cta-button" onClick={() => goTo("specialists")}>Browse specialists <ArrowRight size={16} /></button></div><div className="cta-art" aria-hidden="true"><div className="cta-art-ring ring-one" /><div className="cta-art-ring ring-two" /><div className="cta-art-cross"><Plus size={53} strokeWidth={1.6} /></div><div className="cta-art-leaf leaf-one" /><div className="cta-art-leaf leaf-two" /><span className="cta-art-dot dot-one" /><span className="cta-art-dot dot-two" /></div></div>
         </section>
       </main>
       )}
