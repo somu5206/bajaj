@@ -206,6 +206,9 @@ const hospitals = [
     city: "New Delhi",
     category: "Public medical institute",
     description: "A public medical institute and hospital located in New Delhi.",
+    image: "/images/aiims-hospital.jpg",
+    imageAlt: "Entrance area of AIIMS New Delhi in 2021",
+    photoCredit: "Sumita Roy Dutta · Wikimedia Commons · CC BY-SA 4.0",
   },
   {
     id: "medanta-gurugram",
@@ -213,6 +216,9 @@ const hospitals = [
     city: "Gurugram, Haryana",
     category: "Multispecialty hospital",
     description: "A multispecialty hospital located in Gurugram, Haryana.",
+    image: "/images/medanta-hospital.jpg",
+    imageAlt: "Hospital room during a 2013 visit at Medanta, cropped to exclude a patient",
+    photoCredit: "Prime Minister's Office, Government of India · 2013 · cropped · Wikimedia Commons · GODL-India",
   },
   {
     id: "narayana-health-bengaluru",
@@ -220,6 +226,9 @@ const hospitals = [
     city: "Bengaluru, Karnataka",
     category: "Hospital network",
     description: "MediConnect currently lists specialists associated with Mazumdar Shaw Medical Centre in Bengaluru.",
+    image: "/images/narayana-hospital.jpg",
+    imageAlt: "Mazumdar Shaw Medical Centre in Narayana Health City, Bengaluru",
+    photoCredit: "Paliwiki · Wikimedia Commons · CC BY-SA 4.0",
   },
 ];
 
@@ -850,13 +859,21 @@ function HospitalDetailPage({ hospital, doctors, onBack }) {
       <section className="hospital-detail-hero">
         <div className="section-wrap">
           <button className="hospital-back-button" onClick={onBack}><ArrowLeft size={16} /> All hospitals</button>
-          <span className="eyebrow">INDIAN HOSPITAL PROFILE</span>
-          <div className="hospital-detail-icon"><Hospital size={26} /></div>
-          <h1>{hospital.name}</h1>
-          <p>{hospital.description}</p>
-          <div className="hospital-detail-meta">
-            <span><MapPin size={15} />{hospital.city}, India</span>
-            <span><Hospital size={15} />{hospital.category}</span>
+          <div className="hospital-detail-layout">
+            <div className="hospital-detail-copy">
+              <span className="eyebrow">INDIAN HOSPITAL PROFILE</span>
+              <div className="hospital-detail-icon"><Hospital size={26} /></div>
+              <h1>{hospital.name}</h1>
+              <p>{hospital.description}</p>
+              <div className="hospital-detail-meta">
+                <span><MapPin size={15} />{hospital.city}, India</span>
+                <span><Hospital size={15} />{hospital.category}</span>
+              </div>
+            </div>
+            <figure className="hospital-detail-photo">
+              <img src={hospital.image} alt={hospital.imageAlt} />
+              <figcaption>{hospital.photoCredit}</figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -1171,7 +1188,7 @@ function App() {
             <div className="hospital-grid">
               {hospitals.map((hospital) => (
                 <button className="hospital-card" type="button" onClick={() => openHospital(hospital)} key={hospital.id}>
-                  <span className="hospital-card-icon"><Hospital size={20} /></span>
+                  <img className="hospital-card-image" src={hospital.image} alt="" aria-hidden="true" loading="lazy" />
                   <span className="hospital-card-copy"><strong>{hospital.name}</strong><small>{hospital.city}, India</small></span>
                 </button>
               ))}
