@@ -69,12 +69,24 @@ const formatINR = (amount) => new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 }).format(amount);
 
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/+$/, "");
+const supabasePublicKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
 async function apiRequest(path, { method = "GET", body } = {}) {
-  const response = await fetch(path, {
+  if (!supabaseUrl || !supabasePublicKey) {
+    throw new Error("Booking service is not configured. Set VITE_SUPABASE_URL and a Supabase anon or publishable key in the static site's build environment.");
+  }
+  const headers = new Headers({
+    apikey: supabasePublicKey,
+    Authorization: `Bearer ${supabasePublicKey}`,
+  });
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  const adminSession = window.sessionStorage.getItem("mediconnect-admin-session");
+  if (adminSession) headers.set("x-admin-session", adminSession);
+  const response = await fetch(`${supabaseUrl}/functions/v1/mediconnect-api${path}`, {
     method,
-    credentials: "same-origin",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(result?.error || `Request failed (${response.status}).`);
@@ -669,7 +681,7 @@ function AdminLogin({ onBack, onAuthenticate }) {
             {error && <p className="form-error">{error}</p>}
             <button className="primary-button full-button" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in to admin"} <ArrowRight size={16} /></button>
           </form>
-          <p className="admin-disclaimer"><ShieldCheck size={14} /> Admin credentials are configured securely in the server environment.</p>
+          <p className="admin-disclaimer"><ShieldCheck size={14} /> Admin credentials are configured in Supabase Function Secrets.</p>
         </section>
       </div>
     </main>
@@ -766,11 +778,13 @@ function App() {
     setAppointments((current) => current.map((item) => item.id === id ? appointment : item));
   };
   const authenticateAdmin = async ({ username, password }) => {
-    await apiRequest("/api/admin/login", { method: "POST", body: { username, password } });
+    const { sessionToken } = await apiRequest("/api/admin/login", { method: "POST", body: { username, password } });
+    if (typeof sessionToken !== "string" || !sessionToken) throw new Error("The server did not create an admin session.");
+    window.sessionStorage.setItem("mediconnect-admin-session", sessionToken);
     setAdminAuthenticated(true);
   };
   const logoutAdmin = async () => {
-    await apiRequest("/api/admin/logout", { method: "POST", body: {} });
+    window.sessionStorage.removeItem("mediconnect-admin-session");
     setAdminAuthenticated(false);
   };
   const submitSearch = (event) => {
