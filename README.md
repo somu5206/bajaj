@@ -2,6 +2,8 @@
 
 A responsive, frontend-only healthcare discovery and medical-travel demo built with React and Vite. Demo sign-in and appointments are stored in the browser's localStorage; no backend or API is required.
 
+Doctor cards show sample consultation fees in Indian rupees and demo hospital affiliations. Confirm real fees and hospital availability directly with a provider before booking.
+
 The **Admin** link opens a local demo sign-in and booking inbox. Demo credentials: username `admin`, password `care2026-demo`. New bookings collect the patient's name and email and appear there with appointment details and an editable status. This is frontend-only demo authentication, not secure access control; bookings stay in the same browser/device and must not contain real patient information.
 
 Doctor cards and video appointments in the patient dashboard open a doctor-specific video room. It can preview the patient's camera and provides camera/microphone controls, but it does not connect to a real doctor; live calls require a secure signaling service or video provider.

@@ -53,6 +53,8 @@ const doctors = [
     location: "Singapore",
     experience: "14 years exp.",
     rating: "4.98",
+    consultationFee: 499,
+    hospital: "MediConnect Partner Hospital, Singapore",
     image: "https://images.unsplash.com/photo-1551601651-2a8555f1a136?auto=format&fit=crop&w=720&q=85",
     color: "lavender",
     initials: "AC",
@@ -64,6 +66,8 @@ const doctors = [
     location: "London, UK",
     experience: "18 years exp.",
     rating: "4.96",
+    consultationFee: 699,
+    hospital: "MediConnect Partner Hospital, London",
     image: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=720&q=85",
     color: "mint",
     initials: "MR",
@@ -75,6 +79,8 @@ const doctors = [
     location: "Bangkok, Thailand",
     experience: "11 years exp.",
     rating: "4.99",
+    consultationFee: 499,
+    hospital: "MediConnect Partner Hospital, Bangkok",
     image: "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=720&q=85",
     color: "peach",
     initials: "PN",
@@ -86,6 +92,8 @@ const doctors = [
     location: "Seoul, South Korea",
     experience: "16 years exp.",
     rating: "4.97",
+    consultationFee: 799,
+    hospital: "MediConnect Partner Hospital, Seoul",
     image: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=720&q=85",
     color: "mint",
     initials: "DP",
@@ -97,6 +105,8 @@ const doctors = [
     location: "Toronto, Canada",
     experience: "12 years exp.",
     rating: "4.99",
+    consultationFee: 499,
+    hospital: "MediConnect Partner Hospital, Toronto",
     image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=720&q=85",
     color: "peach",
     initials: "SP",
@@ -108,6 +118,8 @@ const doctors = [
     location: "New York, USA",
     experience: "15 years exp.",
     rating: "4.95",
+    consultationFee: 699,
+    hospital: "MediConnect Partner Hospital, New York",
     image: "https://images.unsplash.com/photo-1622902046580-2b47f47f5471?auto=format&fit=crop&w=720&q=85",
     color: "lavender",
     initials: "EB",
@@ -135,6 +147,12 @@ const specialtyAliases = {
   Pediatrician: "pediatrics children",
   Gastroenterologist: "gastroenterology digestive",
 };
+
+const formatINR = (amount) => new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+}).format(amount);
 
 const destinations = [
   {
@@ -211,6 +229,7 @@ function DoctorCard({ doctor, onBook, onVideo }) {
           <span className="rating">★ {doctor.rating}</span>
         </div>
         <div className="doctor-meta"><span><Globe2 size={14} />{doctor.location}</span><span>{doctor.experience}</span></div>
+        <div className="doctor-hospital"><span><Hospital size={13} />{doctor.hospital}</span><strong>{formatINR(doctor.consultationFee)}</strong></div>
         <div className="doctor-card-bottom">
           <span className="available-dot"><i /> {doctor.next}</span>
           <div className="doctor-actions">
@@ -224,6 +243,7 @@ function DoctorCard({ doctor, onBook, onVideo }) {
 }
 
 function BookingModal({ doctor, user, onClose, onSave }) {
+  const selectedDoctor = doctor || doctors[0];
   const visitDates = [formatVisitDate(0), formatVisitDate(1), formatVisitDate(2)];
   const [date, setDate] = useState(() => formatVisitDate(0));
   const [time, setTime] = useState("2:30 PM");
@@ -236,8 +256,10 @@ function BookingModal({ doctor, user, onClose, onSave }) {
     event.preventDefault();
     const appointment = {
       id: `${Date.now()}`,
-      doctor: doctor?.name || "Dr. Amelia Chen",
-      specialty: doctor?.specialty || "Cardiology",
+      doctor: selectedDoctor.name,
+      specialty: selectedDoctor.specialty,
+      hospital: selectedDoctor.hospital,
+      consultationFee: selectedDoctor.consultationFee,
       patientName: patientName.trim(),
       patientEmail: patientEmail.trim(),
       date,
@@ -258,7 +280,7 @@ function BookingModal({ doctor, user, onClose, onSave }) {
             <span className="success-icon"><Check size={26} /></span>
             <span className="eyebrow">YOU'RE ALL SET</span>
             <h2>Appointment confirmed.</h2>
-            <p>Your visit with {doctor?.name || "Dr. Amelia Chen"} is in your patient dashboard.</p>
+            <p>Your visit with {selectedDoctor.name} is in your patient dashboard.</p>
             <button className="primary-button full-button" onClick={onClose}>Done <ArrowRight size={16} /></button>
           </div>
         ) : (
@@ -269,8 +291,8 @@ function BookingModal({ doctor, user, onClose, onSave }) {
             <form onSubmit={submit}>
               <label className="field-label">Your specialist</label>
               <div className="selected-doctor">
-                <span className="selected-avatar">{(doctor?.initials || "AC")}</span>
-                <span><strong>{doctor?.name || "Dr. Amelia Chen"}</strong><small>{doctor?.specialty || "Cardiologist"} · ★ {doctor?.rating || "4.98"}</small></span>
+                <span className="selected-avatar">{selectedDoctor.initials}</span>
+                <span className="selected-doctor-details"><strong>{selectedDoctor.name}</strong><small>{selectedDoctor.specialty} · ★ {selectedDoctor.rating}</small><small><Hospital size={12} /> {selectedDoctor.hospital}</small><small>Consultation fee: {formatINR(selectedDoctor.consultationFee)}</small></span>
                 <BadgeCheck size={18} className="selected-check" />
               </div>
               <label className="field-label" htmlFor="booking-name">Your full name</label>
@@ -514,7 +536,7 @@ function Dashboard({ user, appointments, onBook, onVideo, onBack, onCancel }) {
           </section>
           <section className="dashboard-panel appointment-panel">
             <div className="panel-heading"><div><h2>Upcoming visits</h2><p>Your next steps in care.</p></div><button className="icon-outline" onClick={() => onBook(null)} aria-label="Add appointment"><Plus size={17} /></button></div>
-            {upcomingAppointments.length ? <div className="appointment-list">{upcomingAppointments.slice(0, 3).map((appointment) => <article className="appointment-item" key={appointment.id}><div className="appointment-date"><strong>{appointment.date.split(",")[0].slice(0, 3)}</strong><span>{appointment.date.match(/\d+/)?.[0] || "18"}</span></div><div className="appointment-details"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span><small><Clock3 size={12} /> {appointment.time} · {appointment.type}</small>{appointment.type === "Video call" && <button className="appointment-join" onClick={() => onVideo(appointment)}><Video size={13} /> Join video room</button>}</div><button className="remove-appointment" title="Cancel appointment" onClick={() => onCancel(appointment.id)}><X size={15} /></button></article>)}</div> : <div className="empty-appointments"><span><CalendarDays size={20} /></span><strong>Nothing on your calendar yet</strong><small>Book a visit to start your care journey.</small><button className="text-button" onClick={() => onBook(null)}>Find a specialist <ArrowRight size={14} /></button></div>}
+            {upcomingAppointments.length ? <div className="appointment-list">{upcomingAppointments.slice(0, 3).map((appointment) => <article className="appointment-item" key={appointment.id}><div className="appointment-date"><strong>{appointment.date.split(",")[0].slice(0, 3)}</strong><span>{appointment.date.match(/\d+/)?.[0] || "18"}</span></div><div className="appointment-details"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}<small><Clock3 size={12} /> {appointment.time} · {appointment.type}{appointment.consultationFee ? ` · ${formatINR(appointment.consultationFee)}` : ""}</small>{appointment.type === "Video call" && <button className="appointment-join" onClick={() => onVideo(appointment)}><Video size={13} /> Join video room</button>}</div><button className="remove-appointment" title="Cancel appointment" onClick={() => onCancel(appointment.id)}><X size={15} /></button></article>)}</div> : <div className="empty-appointments"><span><CalendarDays size={20} /></span><strong>Nothing on your calendar yet</strong><small>Book a visit to start your care journey.</small><button className="text-button" onClick={() => onBook(null)}>Find a specialist <ArrowRight size={14} /></button></div>}
           </section>
         </div>
         <div className="dashboard-tip"><span><Sparkles size={17} /></span><p><strong>A small reminder:</strong> regular check-ins can make a big difference. You're doing great.</p><button onClick={() => document.getElementById("specialists")?.scrollIntoView({ behavior: "smooth" })}>Explore care <ArrowRight size={14} /></button></div>
@@ -557,7 +579,7 @@ function AdminDashboard({ appointments, onBack, onStatusChange }) {
                     <span className="user-avatar">{appointment.patientName?.slice(0, 1).toUpperCase() || "P"}</span>
                     <div><strong>{appointment.patientName || "Patient details not provided"}</strong><a href={appointment.patientEmail ? `mailto:${appointment.patientEmail}` : undefined}><Mail size={12} />{appointment.patientEmail || "No email saved"}</a></div>
                   </div>
-                  <div className="booking-visit"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span></div>
+                  <div className="booking-visit"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}{appointment.consultationFee && <span>Fee: {formatINR(appointment.consultationFee)}</span>}</div>
                   <div className="booking-when"><strong>{appointment.date}</strong><span><Clock3 size={12} /> {appointment.time} · {appointment.type}</span></div>
                   <label className="booking-status-control"><span>Status</span><select aria-label={`Update status for ${appointment.patientName || "patient"} booking`} value={appointment.status || "Confirmed"} onChange={(event) => onStatusChange(appointment.id, event.target.value)}><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></label>
                 </article>
@@ -688,7 +710,7 @@ function App() {
     );
   }
 
-  const filteredDoctors = doctors.filter((doctor) => `${doctor.name} ${doctor.specialty} ${specialtyAliases[doctor.specialty] || ""} ${doctor.location}`.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredDoctors = doctors.filter((doctor) => `${doctor.name} ${doctor.specialty} ${specialtyAliases[doctor.specialty] || ""} ${doctor.location} ${doctor.hospital}`.toLowerCase().includes(searchQuery.toLowerCase()));
   return (
     <>
       <header className="site-header">
@@ -757,7 +779,7 @@ function App() {
             <div className="doctors-grid">
               {filteredDoctors.length ? filteredDoctors.map((doctor) => <DoctorCard doctor={doctor} onBook={openBooking} onVideo={openVideoConsultation} key={doctor.name} />) : <div className="doctor-empty"><Search size={20} /><strong>No specialists found for “{searchQuery}”</strong><span>Try a different specialty, doctor name, or destination.</span><button className="text-button" onClick={() => setSearchQuery("")}>Show all specialists <ArrowRight size={14} /></button></div>}
             </div>
-            <div className="doctor-footnote"><span><ShieldCheck size={16} /> Every specialist is verified by our clinical team.</span><button onClick={() => openBooking(null)}>Find your specialist <ArrowRight size={14} /></button></div>
+            <div className="doctor-footnote"><span><ShieldCheck size={16} /> Sample fees and hospital listings are for demo purposes.</span><button onClick={() => openBooking(null)}>Find your specialist <ArrowRight size={14} /></button></div>
           </div>
         </section>
 
