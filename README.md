@@ -1,13 +1,15 @@
-# MediConnect – Smart Healthcare & Tourism
+# MediConnect – India Doctor Directory
 
-MediConnect is a React/Vite static site. Supabase provides shared appointment storage and the API; Daily provides private video rooms. Doctor fees and hospital affiliations are demo data. Confirm real fees and availability with providers before booking.
+MediConnect is a React/Vite static site with an India-focused doctor and hospital directory. Doctor names, qualifications, and hospital affiliations are sourced from public Medanta and Narayana Health directories; each doctor card links to its source. Hospital cards link to the providers' official websites. MediConnect is not affiliated with or endorsed by those providers.
 
-Without Supabase frontend settings, the site falls back to local demo mode instead of failing: bookings and admin status changes are stored only in that browser, and video opens a camera preview without connecting a doctor. The local demo admin is `admin` / `care2026-demo`; this is public demo access, not secure authentication. Do not use real patient information in this mode.
+Consultation fees and schedules are not published because they have not been verified. Contact the hospital directly to confirm qualifications, current fees, availability, and appointment details. The booking form saves a MediConnect request; it does not reserve a hospital slot or confirm an appointment with a listed doctor.
+
+Without Supabase frontend settings, the site falls back to local demo mode instead of failing: requests and admin status changes are stored only in that browser, and video opens a camera preview without connecting a doctor. With cloud settings, requests are stored in Supabase; they are still not sent to hospital scheduling systems. An admin can create a Daily room, but the listed doctor is not automatically connected. The local demo admin is `admin` / `care2026-demo`; this is public demo access, not secure authentication. Do not use real patient information in this mode.
 
 ## Configure Supabase
 
 1. Create a Supabase project.
-2. In the Supabase SQL Editor, run [`supabase/migrations/20261204110000_create_appointments.sql`](./supabase/migrations/20261204110000_create_appointments.sql).
+2. In the Supabase SQL Editor, run the files in [`supabase/migrations/`](./supabase/migrations/) in filename order. This creates the appointments table and allows unknown consultation fees and pending requests.
 3. Install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), then link the project and deploy the API:
 
    ```sh
@@ -53,4 +55,4 @@ The static site does not need a start command or a separate Render Web Service.
 
 ## Data and privacy
 
-Patients can access bookings on the device used to make them. Admins can track all bookings across devices and manage status. Daily video rooms are private and are provisioned by an authenticated admin. This is a demo, not a production-ready medical records system; do not enter real patient information until privacy, security, access, and retention requirements have been reviewed.
+Patients can access requests on the device used to make them. Admins can track shared requests across devices and manage status. Daily video rooms are private and are provisioned by an authenticated admin; creating a room does not arrange a consultation with a listed doctor. Hospital and doctor profiles are informational and may change; verify details directly with the provider. This is a demo, not a production-ready medical records system; do not enter real patient information until privacy, security, access, and retention requirements have been reviewed.

@@ -336,7 +336,7 @@ async function handleRequest(req: Request) {
       visit_date: date,
       visit_time: time,
       consultation_type: type,
-      status: "Confirmed",
+      status: "Requested",
       patient_token_hash: await sha256(accessToken),
       video_room_status: type === "Video call" ? "pending" : "not_applicable",
     };
@@ -394,7 +394,7 @@ async function handleRequest(req: Request) {
     try {
       const hashes = [...new Set(await Promise.all(tokens.map((token: string) => sha256(token))))];
       const rows = await databaseRequest(
-        `?id=eq.${id}&patient_token_hash=in.(${hashes.join(",")})&status=eq.Confirmed&select=*`,
+        `?id=eq.${id}&patient_token_hash=in.(${hashes.join(",")})&status=in.(Requested,Confirmed)&select=*`,
         { method: "PATCH", body: { status: "Cancelled" }, prefer: "return=representation" },
       );
       if (!rows[0]) return jsonResponse(req, 404, { error: "Appointment not found or can no longer be cancelled." });
@@ -454,7 +454,7 @@ async function handleRequest(req: Request) {
       return jsonResponse(req, 400, { error: error instanceof Error ? error.message : "Invalid request body." });
     }
     const status = body?.status;
-    if (!["Confirmed", "Completed", "Cancelled"].includes(status)) {
+    if (!["Requested", "Confirmed", "Completed", "Cancelled"].includes(status)) {
       return jsonResponse(req, 400, { error: "Choose a valid appointment status." });
     }
     try {

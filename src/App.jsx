@@ -6,22 +6,20 @@ import {
   ArrowRight,
   ArrowUpRight,
   Activity,
-  BadgeCheck,
   CalendarDays,
   ClipboardList,
   Check,
   CheckCircle2,
   ChevronDown,
   Clock3,
-  Globe2,
   Heart,
   HeartPulse,
   Hospital,
   Mail,
+  MapPin,
   Menu,
   Mic,
   MicOff,
-  MessageCircle,
   Plus,
   PhoneOff,
   Search,
@@ -48,19 +46,17 @@ import { doctors } from "./doctors.js";
 ChartJS.register(ArcElement, CategoryScale, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip);
 
 const specialties = [
-  { icon: HeartPulse, label: "Cardiology", count: "120+ doctors", tint: "teal" },
-  { icon: Activity, label: "Orthopedics", count: "86+ doctors", tint: "blue" },
-  { icon: Sparkles, label: "Dermatology", count: "94+ doctors", tint: "violet" },
-  { icon: Heart, label: "Women's health", count: "72+ doctors", tint: "rose" },
+  { icon: HeartPulse, label: "Cardiology", count: "Hospital-listed profiles", tint: "teal" },
+  { icon: Activity, label: "Gastroenterology", count: "Hospital-listed profiles", tint: "blue" },
+  { icon: Sparkles, label: "Endocrinology", count: "Hospital-listed profiles", tint: "violet" },
+  { icon: Heart, label: "Pulmonology", count: "Hospital-listed profiles", tint: "rose" },
 ];
 
 const specialtyAliases = {
-  Cardiologist: "cardiology heart",
-  "Orthopedic surgeon": "orthopedics bones",
-  Dermatologist: "dermatology skin",
-  Neurologist: "neurology brain",
-  Pediatrician: "pediatrics children",
+  "Cardiac surgeon": "cardiology cardiac heart",
   Gastroenterologist: "gastroenterology digestive",
+  Endocrinologist: "endocrinology diabetes",
+  Pulmonologist: "pulmonology respiratory lung",
 };
 
 const formatINR = (amount) => new Intl.NumberFormat("en-IN", {
@@ -109,7 +105,7 @@ async function localDemoRequest(path, { method = "GET", body } = {}) {
       date: body.date,
       time: body.time,
       type: body.type,
-      status: "Confirmed",
+      status: "Requested",
       videoRoomStatus: body.type === "Video call" ? "local_preview" : "not_applicable",
       patientAccessToken: accessToken,
     };
@@ -137,7 +133,7 @@ async function localDemoRequest(path, { method = "GET", body } = {}) {
       appointment.id === cancelMatch[1] &&
       (tokens?.includes(appointment.patientAccessToken) ||
         (!appointment.patientAccessToken && email && appointment.patientEmail?.toLowerCase() === email)) &&
-      appointment.status === "Confirmed");
+      ["Requested", "Confirmed"].includes(appointment.status));
     if (index < 0) throw new Error("Appointment not found or can no longer be cancelled.");
     appointments[index] = { ...appointments[index], status: "Cancelled" };
     window.localStorage.setItem(localAppointmentsKey, JSON.stringify(appointments));
@@ -166,7 +162,7 @@ async function localDemoRequest(path, { method = "GET", body } = {}) {
   const statusMatch = path.match(/^\/api\/admin\/appointments\/([^/]+)\/status$/);
   if (statusMatch && method === "PATCH") {
     if (!hasAdminSession) throw new Error("Sign in as the local demo admin to continue.");
-    if (!["Confirmed", "Completed", "Cancelled"].includes(body?.status)) throw new Error("Choose a valid appointment status.");
+    if (!["Requested", "Confirmed", "Completed", "Cancelled"].includes(body?.status)) throw new Error("Choose a valid appointment status.");
     const index = appointments.findIndex((appointment) => appointment.id === statusMatch[1]);
     if (index < 0) throw new Error("Appointment not found.");
     appointments[index] = { ...appointments[index], status: body.status };
@@ -203,24 +199,49 @@ async function apiRequest(path, { method = "GET", body } = {}) {
   return result;
 }
 
-const destinations = [
+const hospitals = [
   {
-    city: "Singapore",
-    label: "World-class heart care",
-    image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1100&q=85",
-    tag: "MOST POPULAR",
+    name: "All India Institute of Medical Sciences",
+    city: "New Delhi",
+    url: "https://www.aiims.edu/",
   },
   {
-    city: "Bangkok, Thailand",
-    label: "Expert care, made personal",
-    image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1100&q=85",
-    tag: "GREAT VALUE",
+    name: "Medanta - The Medicity",
+    city: "Gurugram, Haryana",
+    url: "https://www.medanta.org/",
   },
   {
-    city: "Istanbul, Türkiye",
-    label: "A new perspective on care",
-    image: "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=1100&q=85",
-    tag: "PATIENT FAVORITE",
+    name: "Narayana Health",
+    city: "Bengaluru, Karnataka",
+    url: "https://www.narayanahealth.org/",
+  },
+];
+
+const indiaPlaces = [
+  {
+    name: "India Gate",
+    city: "New Delhi",
+    image: "/images/india-gate.jpg",
+    imageAlt: "India Gate war memorial in New Delhi",
+    credit: "AKS.9955 · CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:India_Gate_front.jpg",
+  },
+  {
+    name: "Hawa Mahal",
+    city: "Jaipur, Rajasthan",
+    image: "/images/hawa-mahal.jpg",
+    imageAlt: "East facade of Hawa Mahal in Jaipur",
+    credit: "Chainwit. · CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg",
+  },
+  {
+    name: "Gateway of India",
+    city: "Mumbai, Maharashtra",
+    localImage: "/images/gateway-of-india.jpg",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Mumbai_03-2016_30_Gateway_of_India.jpg/900px-Mumbai_03-2016_30_Gateway_of_India.jpg",
+    imageAlt: "Gateway of India monument in Mumbai",
+    credit: "A.Savin · Free Art License",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Mumbai_03-2016_30_Gateway_of_India.jpg",
   },
 ];
 
@@ -268,7 +289,7 @@ function DemoModeNotice() {
   if (cloudConfigured) return null;
   return (
     <div className="local-mode-banner" role="status">
-      Demo mode: bookings stay in this browser. Video is a camera preview only; a live doctor call needs cloud setup.
+      Demo mode: requests stay in this browser. Video is a camera preview only; cloud setup alone does not connect a listed doctor.
     </div>
   );
 }
@@ -277,22 +298,23 @@ function DoctorCard({ doctor, onBook, onVideo }) {
   return (
     <article className="doctor-card">
       <div className={`doctor-image ${doctor.color}`}>
-        <img src={doctor.image} alt={doctor.name} loading="lazy" />
-        <span className="doctor-verified"><BadgeCheck size={15} /> Verified</span>
+        <span className="doctor-initials" aria-hidden="true">{doctor.initials}</span>
+        <span className="doctor-verified"><Hospital size={14} /> Hospital listing</span>
         <button className="heart-button" aria-label={`Save ${doctor.name}`}><Heart size={17} /></button>
       </div>
       <div className="doctor-info">
         <div className="doctor-name-row">
           <div><h3>{doctor.name}</h3><span>{doctor.specialty}</span></div>
-          <span className="rating">★ {doctor.rating}</span>
         </div>
-        <div className="doctor-meta"><span><Globe2 size={14} />{doctor.location}</span><span>{doctor.experience}</span></div>
-        <div className="doctor-hospital"><span><Hospital size={13} />{doctor.hospital}</span><strong>{formatINR(doctor.consultationFee)}</strong></div>
+        <div className="doctor-meta"><span><MapPin size={14} />{doctor.location}</span></div>
+        <p className="doctor-qualification"><strong>Qualifications</strong>{doctor.qualification}</p>
+        <div className="doctor-hospital"><span><Hospital size={13} />{doctor.hospital}</span><strong>Confirm fee</strong></div>
+        <a className="doctor-profile-link" href={doctor.profileUrl} target="_blank" rel="noreferrer">View hospital profile <ArrowUpRight size={13} /></a>
         <div className="doctor-card-bottom">
-          <span className="available-dot"><i /> {doctor.next}</span>
+          <span className="availability-note">Confirm availability with hospital</span>
           <div className="doctor-actions">
             <button className="small-video" onClick={() => onVideo(doctor)}><Video size={14} /> Video</button>
-            <button className="small-book" onClick={() => onBook(doctor)}>Book <ArrowUpRight size={14} /></button>
+            <button className="small-book" onClick={() => onBook(doctor)}>Request <ArrowUpRight size={14} /></button>
           </div>
         </div>
       </div>
@@ -343,11 +365,12 @@ function BookingModal({ doctor, user, initialType = "Video call", onClose, onSav
           <div className="success-state">
             <span className="success-icon"><Check size={26} /></span>
             <span className="eyebrow">YOU'RE ALL SET</span>
-            <h2>Appointment confirmed.</h2>
-            <p>Your visit with {selectedDoctor.name} is in your patient dashboard.</p>
+            <h2>Request saved.</h2>
+            <p>Your request is in your MediConnect dashboard. It does not confirm an appointment with the hospital.</p>
             {savedAppointment?.videoRoomStatus === "ready" && <p className="secure-note">Your private Daily video room is ready.</p>}
-            {savedAppointment?.videoRoomStatus === "local_preview" && <p className="local-booking-note" role="status">Demo booking saved in this browser. Join opens a camera preview; no doctor is connected.</p>}
-            {type === "Video call" && savedAppointment?.videoRoomStatus !== "ready" && savedAppointment?.videoRoomStatus !== "local_preview" && <p className="video-room-error" role="status">Booking saved. The live video room is not ready yet; the care team can retry from the admin inbox.</p>}
+            {savedAppointment?.videoRoomStatus === "local_preview" && <p className="local-booking-note" role="status">Demo request saved in this browser. Join opens a camera preview; no doctor is connected.</p>}
+            {type === "Video call" && savedAppointment?.videoRoomStatus !== "ready" && savedAppointment?.videoRoomStatus !== "local_preview" && <p className="video-room-error" role="status">Request saved. The live video room is not ready yet; the care team can retry from the admin inbox.</p>}
+            <p className="secure-note">Contact the listed hospital to confirm availability, fees, and appointment details.</p>
             <button className="outline-button full-button" onClick={onViewDashboard}>View my appointments <ArrowRight size={16} /></button>
             <button className="primary-button full-button" onClick={onClose}>Done <ArrowRight size={16} /></button>
           </div>
@@ -355,13 +378,13 @@ function BookingModal({ doctor, user, initialType = "Video call", onClose, onSav
           <>
             <span className="eyebrow">LET'S GET YOU CARED FOR</span>
             <h2>Book a consultation</h2>
-            <p className="modal-subtitle">Choose a time and add your contact details so the care team can follow up.</p>
+            <p className="modal-subtitle">Choose a preferred time and add your contact details. This request is not sent directly to the hospital.</p>
             <form onSubmit={submit}>
               <label className="field-label">Your specialist</label>
               <div className="selected-doctor">
                 <span className="selected-avatar">{selectedDoctor.initials}</span>
-                <span className="selected-doctor-details"><strong>{selectedDoctor.name}</strong><small>{selectedDoctor.specialty} · ★ {selectedDoctor.rating}</small><small><Hospital size={12} /> {selectedDoctor.hospital}</small><small>Consultation fee: {formatINR(selectedDoctor.consultationFee)}</small></span>
-                <BadgeCheck size={18} className="selected-check" />
+                <span className="selected-doctor-details"><strong>{selectedDoctor.name}</strong><small>{selectedDoctor.specialty}</small><small><Hospital size={12} /> {selectedDoctor.hospital}</small><small>Fee: confirm with hospital</small></span>
+                <Hospital size={18} className="selected-check" />
               </div>
               <label className="field-label" htmlFor="booking-name">Your full name</label>
               <input id="booking-name" className="form-input" value={patientName} onChange={(event) => setPatientName(event.target.value)} placeholder="e.g. Alex Morgan" autoComplete="name" required />
@@ -371,7 +394,7 @@ function BookingModal({ doctor, user, initialType = "Video call", onClose, onSav
               <div className="choice-row">
                 {visitDates.map((item) => <button key={item} type="button" className={`choice-chip ${date === item ? "selected" : ""}`} onClick={() => setDate(item)}>{item}</button>)}
               </div>
-              <label className="field-label">Available times</label>
+              <label className="field-label">Preferred time (not live availability)</label>
               <div className="choice-row time-row">
                 {["2:30 PM", "3:15 PM", "4:00 PM"].map((item) => <button key={item} type="button" className={`choice-chip ${time === item ? "selected" : ""}`} onClick={() => setTime(item)}>{item}</button>)}
               </div>
@@ -380,8 +403,8 @@ function BookingModal({ doctor, user, initialType = "Video call", onClose, onSav
                 {["Video call", "In person"].map((item) => <button key={item} type="button" className={`type-choice ${type === item ? "selected" : ""}`} onClick={() => setType(item)}>{item === "Video call" ? <Video size={17} /> : <Hospital size={17} />}{item}{type === item && <Check size={15} />}</button>)}
               </div>
               {error && <p className="form-error" role="alert">{error}</p>}
-              <button className="primary-button full-button" type="submit" disabled={saving}>{saving ? "Saving booking…" : "Confirm appointment"} <ArrowRight size={16} /></button>
-              <p className="secure-note"><ShieldCheck size={14} /> Secure booking · No payment required</p>
+              <button className="primary-button full-button" type="submit" disabled={saving}>{saving ? "Saving request…" : "Save request"} <ArrowRight size={16} /></button>
+              <p className="secure-note"><ShieldCheck size={14} /> No payment required. This does not reserve a hospital appointment.</p>
             </form>
           </>
         )}
@@ -626,7 +649,7 @@ function Dashboard({ user, appointments, appointmentsLoading, appointmentsError,
           <button className="primary-button" onClick={() => onBook(null)}><Plus size={17} /> Book a consultation</button>
         </section>
         <div className="dashboard-stats">
-          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">UPCOMING VISITS</span><strong>{upcomingAppointments.length}</strong><small>Appointments booked</small></div>
+          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">UPCOMING REQUESTS</span><strong>{upcomingAppointments.length}</strong><small>Requests and confirmed visits</small></div>
           <div className="stat-card"><span className="stat-icon lavender-icon"><HeartPulse size={18} /></span><span className="stat-label">WELLNESS SCORE</span><strong>86<span className="stat-unit">/100</span></strong><small className="stat-positive">↑ 8 points this month</small></div>
           <div className="stat-card"><span className="stat-icon peach-icon"><ShieldCheck size={18} /></span><span className="stat-label">CARE PROFILE</span><strong>Complete</strong><small>Your profile is up to date</small></div>
         </div>
@@ -636,9 +659,9 @@ function Dashboard({ user, appointments, appointmentsLoading, appointmentsError,
             <div className="chart-area"><Line data={chartData} options={chartOptions} /></div>
           </section>
           <section className="dashboard-panel appointment-panel">
-            <div className="panel-heading"><div><h2>Upcoming visits</h2><p>Your next steps in care.</p></div><div className="appointment-panel-actions"><button className="period-button" onClick={onRefresh}>Refresh</button><button className="icon-outline" onClick={() => onBook(null)} aria-label="Add appointment"><Plus size={17} /></button></div></div>
+            <div className="panel-heading"><div><h2>Upcoming requests & visits</h2><p>Saved requests and confirmed visits.</p></div><div className="appointment-panel-actions"><button className="period-button" onClick={onRefresh}>Refresh</button><button className="icon-outline" onClick={() => onBook(null)} aria-label="Save a request"><Plus size={17} /></button></div></div>
             {actionError && <p className="video-room-error" role="alert">{actionError}</p>}
-            {appointmentsLoading ? <div className="empty-appointments"><strong>Loading your appointments…</strong></div> : appointmentsError ? <p className="video-room-error" role="alert">{appointmentsError}</p> : upcomingAppointments.length ? <div className="appointment-list">{upcomingAppointments.slice(0, 3).map((appointment) => <article className="appointment-item" key={appointment.id}><div className="appointment-date"><strong>{appointment.date.split(",")[0].slice(0, 3)}</strong><span>{appointment.date.match(/\d+/)?.[0] || "18"}</span></div><div className="appointment-details"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}<small><Clock3 size={12} /> {appointment.time} · {appointment.type}{appointment.consultationFee ? ` · ${formatINR(appointment.consultationFee)}` : ""}</small>{appointment.type === "Video call" && <button className="appointment-join" onClick={() => onVideo(appointment)}><Video size={13} /> Join video room</button>}</div><button className="remove-appointment" title="Cancel appointment" onClick={() => cancelAppointment(appointment.id)}><X size={15} /></button></article>)}</div> : <div className="empty-appointments"><span><CalendarDays size={20} /></span><strong>Nothing on your calendar yet</strong><small>Book a visit to start your care journey.</small><button className="text-button" onClick={() => onBook(null)}>Find a specialist <ArrowRight size={14} /></button></div>}
+            {appointmentsLoading ? <div className="empty-appointments"><strong>Loading your requests…</strong></div> : appointmentsError ? <p className="video-room-error" role="alert">{appointmentsError}</p> : upcomingAppointments.length ? <div className="appointment-list">{upcomingAppointments.slice(0, 3).map((appointment) => <article className="appointment-item" key={appointment.id}><div className="appointment-date"><strong>{appointment.date.split(",")[0].slice(0, 3)}</strong><span>{appointment.date.match(/\d+/)?.[0] || "18"}</span></div><div className="appointment-details"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}<span className="appointment-status">{appointment.status === "Requested" ? "Request saved · awaiting provider confirmation" : `Status: ${appointment.status || "Confirmed"}`}</span><small><Clock3 size={12} /> {appointment.time} · {appointment.type}{appointment.consultationFee ? ` · ${formatINR(appointment.consultationFee)}` : ""}</small>{appointment.type === "Video call" && <button className="appointment-join" onClick={() => onVideo(appointment)}><Video size={13} /> Join video room</button>}</div><button className="remove-appointment" title="Cancel request or visit" onClick={() => cancelAppointment(appointment.id)}><X size={15} /></button></article>)}</div> : <div className="empty-appointments"><span><CalendarDays size={20} /></span><strong>No requests or visits yet</strong><small>Save a request to start.</small><button className="text-button" onClick={() => onBook(null)}>Find a specialist <ArrowRight size={14} /></button></div>}
           </section>
         </div>
         <div className="dashboard-tip"><span><Sparkles size={17} /></span><p><strong>A small reminder:</strong> regular check-ins can make a big difference. You're doing great.</p><button onClick={() => document.getElementById("specialists")?.scrollIntoView({ behavior: "smooth" })}>Explore care <ArrowRight size={14} /></button></div>
@@ -654,7 +677,7 @@ function AdminDashboard({ onBack, onLogout, cloudConfigured }) {
   const [creatingRoomId, setCreatingRoomId] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
   const sortedAppointments = appointments;
-  const confirmedCount = appointments.filter((appointment) => (appointment.status || "Confirmed") === "Confirmed").length;
+  const requestedCount = appointments.filter((appointment) => appointment.status === "Requested").length;
   const completedCount = appointments.filter((appointment) => appointment.status === "Completed").length;
 
   useEffect(() => {
@@ -725,17 +748,17 @@ function AdminDashboard({ onBack, onLogout, cloudConfigured }) {
         </div>
         <DemoModeNotice />
         <section className="dashboard-welcome">
-          <div><span className="eyebrow">CARE TEAM WORKSPACE</span><h1>Booking inbox</h1><p>Review appointment requests and manage their status.</p></div>
-          <span className="admin-local-badge"><ClipboardList size={15} />{cloudConfigured ? "Shared booking data" : "This browser only"}</span>
+          <div><span className="eyebrow">CARE TEAM WORKSPACE</span><h1>Request inbox</h1><p>Review requests. Confirm appointment details directly with the hospital.</p></div>
+          <span className="admin-local-badge"><ClipboardList size={15} />{cloudConfigured ? "Shared request data" : "This browser only"}</span>
         </section>
         <div className="dashboard-stats admin-stats">
-          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">ALL BOOKINGS</span><strong>{appointments.length}</strong><small>{cloudConfigured ? "Saved to shared storage" : "Stored in this browser"}</small></div>
-          <div className="stat-card"><span className="stat-icon lavender-icon"><Clock3 size={18} /></span><span className="stat-label">CONFIRMED</span><strong>{confirmedCount}</strong><small>Awaiting consultation</small></div>
+          <div className="stat-card"><span className="stat-icon mint-icon"><CalendarDays size={18} /></span><span className="stat-label">ALL REQUESTS</span><strong>{appointments.length}</strong><small>{cloudConfigured ? "Saved to shared storage" : "Stored in this browser"}</small></div>
+          <div className="stat-card"><span className="stat-icon lavender-icon"><Clock3 size={18} /></span><span className="stat-label">REQUESTED</span><strong>{requestedCount}</strong><small>Not yet confirmed by a hospital</small></div>
           <div className="stat-card"><span className="stat-icon peach-icon"><CheckCircle2 size={18} /></span><span className="stat-label">COMPLETED</span><strong>{completedCount}</strong><small>Care visits completed</small></div>
         </div>
         <section className="admin-bookings-panel">
           <div className="admin-panel-heading">
-          <div><h2>All appointment requests</h2><p>Patient contact information is provided at booking.</p></div>
+          <div><h2>All appointment requests</h2><p>Preferred dates are not live hospital availability.</p></div>
           <div className="admin-panel-actions"><span className="booking-count">{appointments.length} total</span><button className="period-button" onClick={() => { setLoading(true); setRefreshVersion((version) => version + 1); }}>Refresh</button></div>
           </div>
           {error && <p className="video-room-error" role="alert">{error}</p>}
@@ -749,7 +772,7 @@ function AdminDashboard({ onBack, onLogout, cloudConfigured }) {
                   </div>
                   <div className="booking-visit"><strong>{appointment.doctor}</strong><span>{appointment.specialty}</span>{appointment.hospital && <span>{appointment.hospital}</span>}{appointment.consultationFee && <span>Fee: {formatINR(appointment.consultationFee)}</span>}</div>
                   <div className="booking-when"><strong>{appointment.date}</strong><span><Clock3 size={12} /> {appointment.time} · {appointment.type}</span></div>
-                  <label className="booking-status-control"><span>Status</span><select aria-label={`Update status for ${appointment.patientName || "patient"} booking`} value={appointment.status || "Confirmed"} onChange={(event) => updateStatus(appointment.id, event.target.value)}><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></label>
+                  <label className="booking-status-control"><span>Status</span><select aria-label={`Update status for ${appointment.patientName || "patient"} booking`} value={appointment.status || "Requested"} onChange={(event) => updateStatus(appointment.id, event.target.value)}><option>Requested</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></label>
                   {appointment.type === "Video call" && (appointment.doctorJoinUrl
                     ? <a className="admin-video-link" href={appointment.doctorJoinUrl} target="_blank" rel="noreferrer">Join as doctor <ArrowUpRight size={13} /></a>
                     : cloudConfigured
@@ -796,7 +819,7 @@ function AdminLogin({ onBack, onAuthenticate, cloudConfigured }) {
           <span className="admin-login-icon"><ShieldCheck size={23} /></span>
           <span className="eyebrow">MEDICONNECT CARE TEAM</span>
           <h1>Admin sign in</h1>
-          <p>{cloudConfigured ? "Sign in to view and manage bookings shared across devices." : "Local demo mode: bookings are stored in this browser only."}</p>
+          <p>{cloudConfigured ? "Sign in to view and manage requests shared across devices." : "Local demo mode: requests are stored in this browser only."}</p>
           <form onSubmit={submit}>
             <label className="field-label" htmlFor="admin-username">Username</label>
             <input id="admin-username" className="form-input" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" placeholder="Enter admin username" required />
@@ -962,7 +985,7 @@ function App() {
           <div className={`nav-links ${mobileMenu ? "nav-open" : ""}`}>
             <button onClick={() => goTo("specialists")}>Find a doctor</button>
             <button onClick={() => goTo("how-it-works")}>How it works</button>
-            <button onClick={() => goTo("destinations")}>Medical travel</button>
+            <button onClick={() => goTo("destinations")}>Hospitals</button>
             <button onClick={() => goTo("about")}>Our story</button>
             <div className="mobile-nav-actions"><button onClick={() => { setModal({ type: "signin" }); setMobileMenu(false); }}>Sign in</button><button className="mobile-admin-link" onClick={openAdmin}>Admin inbox</button><button className="primary-button" onClick={() => { openBooking(null); setMobileMenu(false); }}>Get started <ArrowRight size={15} /></button></div>
           </div>
@@ -981,86 +1004,113 @@ function App() {
           <div className="hero-grid-pattern" />
           <div className="hero-container">
             <div className="hero-copy">
-              <div className="trust-pill"><span className="trust-pulse" /><span>CARE WITHOUT BORDERS</span><span className="pill-divider" /> Trusted by 18,000+ patients</div>
-              <h1>Better care.<br /><span>Closer to you.</span></h1>
-              <p className="hero-description">Meet exceptional doctors, wherever life takes you. Thoughtful healthcare, connected around the world.</p>
+              <div className="trust-pill"><span className="trust-pulse" /><span>INDIA-ONLY DIRECTORY</span><span className="pill-divider" /> Profiles from hospital listings</div>
+              <h1>Find care<br /><span>across India.</span></h1>
+              <p className="hero-description">Browse specialist profiles and leading Indian hospitals. Confirm fees, availability, and appointments directly with each hospital.</p>
               <form className="hero-search" onSubmit={submitSearch}>
                 <Search size={19} />
-                <input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchOpen(Boolean(event.target.value)); }} onFocus={() => searchQuery && setSearchOpen(true)} placeholder="Doctor, specialty, or destination" aria-label="Search doctor, specialty, or destination" />
+                <input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchOpen(Boolean(event.target.value)); }} onFocus={() => searchQuery && setSearchOpen(true)} placeholder="Doctor, specialty, or Indian city" aria-label="Search doctor, specialty, or Indian city" />
                 <button type="submit" aria-label="Search"><ArrowRight size={17} /></button>
               </form>
               <div className="hero-booking-actions">
                 <button className="primary-button" onClick={() => openBooking(null)}>Book a consultation <ArrowRight size={16} /></button>
-                <span>Choose a specialist, time, and visit type</span>
+                <span>Save a request; it does not reserve a hospital slot</span>
               </div>
-              <div className="hero-quicklinks"><span>Popular:</span>{["Cardiology", "Dental care", "Wellness"].map((label) => <button key={label} onClick={() => { setSearchQuery(label); setSearchOpen(true); goTo("specialists"); }}>{label}</button>)}</div>
-              <div className="hero-proof"><div className="avatar-stack"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=90&q=80" alt="" /><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=90&q=80" alt="" /><img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=90&q=80" alt="" /><span>+</span></div><div><div className="proof-stars">★★★★★ <span>4.9/5</span></div><small>Loved by patients in 42 countries</small></div></div>
+              <div className="hero-quicklinks"><span>Specialties:</span>{["Cardiology", "Gastroenterology", "Endocrinology"].map((label) => <button key={label} onClick={() => { setSearchQuery(label); setSearchOpen(true); goTo("specialists"); }}>{label}</button>)}</div>
+              <div className="hero-proof"><Hospital size={15} /><span>Public doctor profiles · India</span></div>
             </div>
 
-            <div className="hero-visual" aria-label="Doctor speaking to a patient on a video call">
+            <div className="hero-visual" aria-label="India Gate photograph with MediConnect directory information">
               <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
-              <div className="hero-photo-wrap"><img className="hero-doctor-photo" src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1000&q=90" alt="Doctor ready for your consultation" /><div className="photo-shade" /></div>
-              <div className="float-pill doctor-float"><span className="mini-doctor-avatar"><Stethoscope size={16} /></span><span><strong>Dr. Amelia Chen</strong><small>Cardiologist · Singapore</small></span><span className="online-dot" /></div>
-              <div className="float-pill secure-float"><span className="secure-float-icon"><ShieldCheck size={17} /></span><span><strong>Your care, protected</strong><small>Private & secure consultations</small></span></div>
+              <div className="hero-photo-wrap"><img className="hero-feature-photo" src="/images/india-gate.jpg" alt="India Gate war memorial in New Delhi" /><div className="photo-shade" /></div>
+              <div className="float-pill doctor-float"><span className="mini-doctor-avatar"><Stethoscope size={16} /></span><span><strong>Indian specialists</strong><small>Profiles published by hospitals</small></span></div>
+              <div className="float-pill secure-float"><span className="secure-float-icon"><ShieldCheck size={17} /></span><span><strong>Check before booking</strong><small>Confirm details with the hospital</small></span></div>
               <div className="video-card">
-                <div className="video-card-top"><span className="live-indicator"><i /> BOOK A VIDEO VISIT</span><span className="video-dots">•••</span></div>
-                <div className="video-card-person"><span className="video-initials">AC</span><div><strong>Dr. Amelia Chen</strong><span>Cardiology · Verified specialist</span></div><span className="video-signal"><i /><i /><i /></span></div>
-                <div className="video-card-bottom"><span><Clock3 size={13} /> 24/7 care, around the world</span><button onClick={() => openVideoConsultation(doctors[0])} aria-label="Book a video consultation with Dr. Amelia Chen"><Video size={16} /></button></div>
+                <div className="video-card-top"><span className="live-indicator"><i /> VIDEO REQUEST</span><span className="video-dots">•••</span></div>
+                <div className="video-card-person"><span className="video-initials">IN</span><div><strong>Choose a specialist</strong><span>India · hospital-listed profiles</span></div></div>
+                <div className="video-card-bottom"><span><Clock3 size={13} /> Confirm video visits first</span><button onClick={() => openVideoConsultation(doctors[0])} aria-label={`Request a video consultation with ${doctors[0].name}`}><Video size={16} /></button></div>
               </div>
               <div className="hero-sparkle sparkle-one">✦</div><div className="hero-sparkle sparkle-two">✧</div>
             </div>
           </div>
           <div className="hero-bottom">
-            <div className="hero-bottom-inner"><span>CARE THAT TRAVELS WITH YOU</span><div className="hero-stats"><div><strong>18k<span>+</span></strong><small>Patients cared for</small></div><i /><div><strong>36<span>+</span></strong><small>Countries connected</small></div><i /><div><strong>4.9<span>/5</span></strong><small>Average patient rating</small></div></div><button onClick={() => goTo("specialists")}>Explore care <ArrowDownRight size={15} /></button></div>
+            <div className="hero-bottom-inner"><span>INDIA HEALTH DIRECTORY</span><div className="hero-stats"><div><strong>{doctors.length}</strong><small>Hospital-listed doctors</small></div><i /><div><strong>{hospitals.length}</strong><small>Indian hospitals</small></div><i /><div><strong>IN</strong><small>India only</small></div></div><button onClick={() => goTo("specialists")}>Explore care <ArrowDownRight size={15} /></button></div>
           </div>
         </section>
 
         <section className="specialties-section section-wrap" id="specialties">
-          <div className="specialty-intro"><span className="eyebrow">CARE FOR EVERY CHAPTER</span><h2>Start with what<br />matters to you.</h2><button className="text-button" onClick={() => goTo("specialists")}>Explore all specialties <ArrowRight size={15} /></button></div>
+          <div className="specialty-intro"><span className="eyebrow">SPECIALISTS ACROSS INDIA</span><h2>Find the care<br />you need.</h2><button className="text-button" onClick={() => goTo("specialists")}>Explore doctor profiles <ArrowRight size={15} /></button></div>
           <div className="specialty-list">{specialties.map(({ icon: Icon, label, count, tint }, index) => <button className="specialty-item" key={label} onClick={() => { setSearchQuery(label); setSearchOpen(true); goTo("specialists"); }}><span className={`specialty-icon ${tint}`}><Icon size={20} /></span><span className="specialty-text"><strong>{label}</strong><small>{count}</small></span><span className="specialty-arrow"><ArrowUpRight size={16} /></span>{index < specialties.length - 1 && <span className="specialty-separator" />}</button>)}</div>
         </section>
 
         <section className="doctors-section" id="specialists">
           <div className="section-wrap">
-            <SectionHeading eyebrow="THE PEOPLE BEHIND YOUR CARE" title={<>Good care starts with<br /><span>the right person.</span></>} description="Meet trusted specialists who listen first, wherever you are." action={<button className="outline-button" onClick={() => setSearchOpen((open) => !open)}>Browse all doctors <ArrowRight size={15} /></button>} />
-            {searchOpen && <div className="results-bar"><span>{searchQuery ? <>Showing specialists for <strong>“{searchQuery}”</strong></> : "Explore our most-loved specialists"}</span><button onClick={() => { setSearchQuery(""); setSearchOpen(false); }}>Clear search <X size={14} /></button></div>}
+            <SectionHeading eyebrow="PUBLIC HOSPITAL PROFILES" title={<>Meet specialists<br /><span>based in India.</span></>} description="Qualifications and hospital affiliations are linked to public hospital listings. Fees and schedules are not verified here." action={<button className="outline-button" onClick={() => setSearchOpen((open) => !open)}>Browse all doctors <ArrowRight size={15} /></button>} />
+            {searchOpen && <div className="results-bar"><span>{searchQuery ? <>Showing specialists for <strong>“{searchQuery}”</strong></> : "All hospital-listed specialist profiles"}</span><button onClick={() => { setSearchQuery(""); setSearchOpen(false); }}>Clear search <X size={14} /></button></div>}
             <div className="doctors-grid">
-              {filteredDoctors.length ? filteredDoctors.map((doctor) => <DoctorCard doctor={doctor} onBook={openBooking} onVideo={openVideoConsultation} key={doctor.name} />) : <div className="doctor-empty"><Search size={20} /><strong>No specialists found for “{searchQuery}”</strong><span>Try a different specialty, doctor name, or destination.</span><button className="text-button" onClick={() => setSearchQuery("")}>Show all specialists <ArrowRight size={14} /></button></div>}
+              {filteredDoctors.length ? filteredDoctors.map((doctor) => <DoctorCard doctor={doctor} onBook={openBooking} onVideo={openVideoConsultation} key={doctor.name} />) : <div className="doctor-empty"><Search size={20} /><strong>No specialists found for “{searchQuery}”</strong><span>Try another doctor, specialty, or Indian city.</span><button className="text-button" onClick={() => setSearchQuery("")}>Show all specialists <ArrowRight size={14} /></button></div>}
             </div>
-            <div className="doctor-footnote"><span><ShieldCheck size={16} /> Sample fees and hospital listings are for demo purposes.</span><button onClick={() => openBooking(null)}>Find your specialist <ArrowRight size={14} /></button></div>
+            <div className="doctor-footnote"><span><ShieldCheck size={16} /> No hospital affiliation is implied. Confirm fees, availability, and appointments directly with the hospital.</span><button onClick={() => goTo("destinations")}>Browse hospitals <ArrowRight size={14} /></button></div>
           </div>
         </section>
 
         <section className="how-section section-wrap" id="how-it-works">
           <div className="how-visual">
-            <div className="how-image"><img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=85" alt="A doctor reviewing a patient's care plan" loading="lazy" /><div className="how-image-tint" /></div>
-            <div className="care-note"><span className="care-note-icon"><HeartPulse size={17} /></span><span><strong>Care, made personal</strong><small>One connected journey, just for you.</small></span></div>
+            <div className="how-image"><img src="/images/hawa-mahal.jpg" alt="Hawa Mahal palace in Jaipur, India" loading="lazy" /><div className="how-image-tint" /></div>
+            <div className="care-note"><span className="care-note-icon"><HeartPulse size={17} /></span><span><strong>Use official sources</strong><small>Check the hospital listing for updates.</small></span></div>
             <div className="care-number">01<span>—</span>03</div>
           </div>
-          <div className="how-content"><span className="eyebrow">SIMPLE BY DESIGN</span><h2>From “I need care”<br />to <span>“I feel better.”</span></h2><p>Big health decisions can feel overwhelming. We're here to make the next step feel a little easier.</p>
-            <div className="steps-list"><div className="step"><span>01</span><div><strong>Tell us what you need</strong><small>Share your health goals. We'll help you find the right care.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>02</span><div><strong>Meet your care team</strong><small>Connect with verified specialists, virtually or in person.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>03</span><div><strong>Feel supported, everywhere</strong><small>We coordinate the details, so you can focus on you.</small></div><span className="step-check"><Check size={14} /></span></div></div>
-            <button className="primary-button" onClick={() => openBooking(null)}>Let's find your care <ArrowRight size={16} /></button>
+          <div className="how-content"><span className="eyebrow">HOW THIS DIRECTORY WORKS</span><h2>Review details.<br /><span>Confirm directly.</span></h2><p>MediConnect displays public doctor and hospital information. It is not connected to hospital scheduling systems.</p>
+            <div className="steps-list"><div className="step"><span>01</span><div><strong>Browse doctor profiles</strong><small>Check each specialist's qualifications and official hospital profile.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>02</span><div><strong>Contact the hospital</strong><small>Confirm current fees, availability, and appointment arrangements directly.</small></div><span className="step-check"><Check size={14} /></span></div><div className="step"><span>03</span><div><strong>Save a MediConnect request</strong><small>The request is not a hospital booking or a confirmed video consultation.</small></div><span className="step-check"><Check size={14} /></span></div></div>
+            <button className="primary-button" onClick={() => goTo("destinations")}>View Indian hospitals <ArrowRight size={16} /></button>
           </div>
         </section>
 
         <section className="travel-section" id="destinations">
           <div className="travel-inner section-wrap">
-            <SectionHeading eyebrow="CARE, MEET CURIOSITY" title={<>A world of care.<br /><span>All within reach.</span></>} description="Explore trusted hospitals and care destinations, with a little help at every step." action={<button className="outline-button" onClick={() => openBooking(null)}>Plan your care journey <ArrowUpRight size={15} /></button>} />
-            <div className="destination-grid">{destinations.map((destination, index) => <button className={`destination-card destination-${index + 1}`} key={destination.city} onClick={() => openBooking(null)}><img src={destination.image} alt={destination.city} loading="lazy" /><span className="destination-overlay" /><span className="destination-tag"><Globe2 size={12} /> {destination.tag}</span><span className="destination-info"><span>{destination.label}</span><strong>{destination.city}</strong></span><span className="destination-arrow"><ArrowUpRight size={18} /></span></button>)}</div>
-            <div className="travel-promise"><span className="promise-icon"><MessageCircle size={19} /></span><span><strong>A real person, when you need one.</strong><small>Our care coordinators help with appointments, travel plans, and the little details in between.</small></span><button onClick={() => openBooking(null)}>Talk to a coordinator <ArrowRight size={15} /></button></div>
+            <SectionHeading eyebrow="INDIAN HOSPITALS" title={<>Leading hospitals<br /><span>across India.</span></>} description="Explore official websites for well-known hospitals. MediConnect is not affiliated with these providers." />
+            <div className="india-feature">
+              <img src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1400&q=85" alt="The Taj Mahal in Agra, India" loading="lazy" />
+              <div className="india-feature-copy"><span>INDIA</span><h3>Care options from across the country</h3><p>Use the hospital's own website or contact its team to check current services, fees, and appointment availability.</p></div>
+            </div>
+            <div className="india-gallery">
+              <div className="india-gallery-heading"><span className="eyebrow">INDIA IN PICTURES</span><h3>Landmarks across the country</h3></div>
+              <div className="india-photo-grid">
+                {indiaPlaces.map((place) => (
+                  <figure className="india-photo-card" key={place.name}>
+                    <img src={place.localImage || place.image} alt={place.imageAlt} loading="lazy" />
+                    <figcaption>
+                      <strong>{place.name}</strong>
+                      <span>{place.city}</span>
+                      <a href={place.sourceUrl} target="_blank" rel="noreferrer">Photo: {place.credit} · Wikimedia Commons</a>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+            <div className="hospital-grid">
+              {hospitals.map((hospital) => (
+                <a className="hospital-card" href={hospital.url} target="_blank" rel="noreferrer" key={hospital.name}>
+                  <span className="hospital-card-icon"><Hospital size={20} /></span>
+                  <span className="hospital-card-copy"><strong>{hospital.name}</strong><small>{hospital.city}, India</small></span>
+                  <ArrowUpRight className="hospital-card-arrow" size={17} />
+                </a>
+              ))}
+            </div>
+            <div className="travel-promise"><span className="promise-icon"><ShieldCheck size={19} /></span><span><strong>Confirm directly with the hospital.</strong><small>Listings, profile details, fees, and schedules may change. MediConnect does not confirm appointments or hospital partnerships.</small></span></div>
           </div>
         </section>
 
         <section className="quote-section" id="about">
-          <div className="quote-orb" /><div className="quote-inner"><span className="eyebrow">A LITTLE LOVE FROM OUR COMMUNITY</span><div className="quote-mark">“</div><blockquote>For the first time, getting care across borders felt <em>simple and human.</em> I always knew someone was in my corner.</blockquote><div className="quote-author"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" alt="Maya Thompson" loading="lazy" /><span><strong>Maya Thompson</strong><small>MediConnect patient · Singapore</small></span><span className="quote-rating">★★★★★ <small>5.0</small></span></div><div className="quote-dots"><i className="active" /><i /><i /></div></div>
+          <div className="quote-orb" /><div className="quote-inner"><span className="eyebrow">IMPORTANT INFORMATION</span><div className="quote-mark"><Hospital size={32} /></div><blockquote>Public profiles help you research. <em>Hospitals confirm care.</em></blockquote><p className="hospital-disclaimer">MediConnect is an independent directory and demo request tool. A saved request does not reserve a slot, confirm a fee, or connect you to a listed doctor.</p></div>
         </section>
 
         <section className="cta-section section-wrap">
-          <div className="cta-card"><div className="cta-decoration cta-decoration-one" /><div className="cta-decoration cta-decoration-two" /><div className="cta-copy"><span className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h2>Care that sees<br />the whole <em>you.</em></h2><p>Whether it's a quick question or a journey across the world, you don't have to figure it out alone.</p><button className="cta-button" onClick={() => openBooking(null)}>Find your care <ArrowRight size={16} /></button></div><div className="cta-art" aria-hidden="true"><div className="cta-art-ring ring-one" /><div className="cta-art-ring ring-two" /><div className="cta-art-cross"><Plus size={53} strokeWidth={1.6} /></div><div className="cta-art-leaf leaf-one" /><div className="cta-art-leaf leaf-two" /><span className="cta-art-dot dot-one" /><span className="cta-art-dot dot-two" /></div></div>
+          <div className="cta-card"><div className="cta-decoration cta-decoration-one" /><div className="cta-decoration cta-decoration-two" /><div className="cta-copy"><span className="eyebrow">INDIA HEALTH DIRECTORY</span><h2>Find a specialist<br />in <em>India.</em></h2><p>Review public doctor profiles, check official hospital sources, and confirm every detail directly with the provider.</p><button className="cta-button" onClick={() => goTo("specialists")}>Browse specialists <ArrowRight size={16} /></button></div><div className="cta-art" aria-hidden="true"><div className="cta-art-ring ring-one" /><div className="cta-art-ring ring-two" /><div className="cta-art-cross"><Plus size={53} strokeWidth={1.6} /></div><div className="cta-art-leaf leaf-one" /><div className="cta-art-leaf leaf-two" /><span className="cta-art-dot dot-one" /><span className="cta-art-dot dot-two" /></div></div>
         </section>
       </main>
 
-      <footer className="site-footer"><div className="footer-main section-wrap"><div className="footer-brand"><Logo onClick={() => goTo("home")} /><p>Making thoughtful, trusted healthcare feel a little closer — wherever you call home.</p><div className="footer-social"><button aria-label="Instagram">ig</button><button aria-label="LinkedIn">in</button><button aria-label="Facebook">f</button></div></div><div className="footer-links"><div><strong>Explore</strong><button onClick={() => goTo("specialists")}>Find a doctor</button><button onClick={() => goTo("destinations")}>Medical travel</button><button onClick={() => goTo("how-it-works")}>How it works</button></div><div><strong>For your care</strong><button onClick={() => openBooking(null)}>Book a consultation</button><button onClick={() => user ? setShowDashboard(true) : setModal({ type: "signin" })}>Patient dashboard</button><button onClick={() => goTo("about")}>Our story</button></div><div><strong>Need a hand?</strong><button onClick={openAdmin}>Admin booking inbox</button><button onClick={() => openBooking(null)}>Talk to a coordinator</button><button onClick={() => openBooking(null)}>Help & support</button></div></div></div><div className="footer-bottom section-wrap"><span>© 2026 MediConnect Health, Inc.</span><span><button>Privacy</button><button>Terms</button><button><Globe2 size={13} /> English (US) <ChevronDown size={13} /></button></span><span className="footer-made">Made with care, everywhere <Heart size={12} fill="currentColor" /></span></div></footer>
+      <footer className="site-footer"><div className="footer-main section-wrap"><div className="footer-brand"><Logo onClick={() => goTo("home")} /><p>An India-focused directory of public doctor profiles and hospital information.</p><div className="footer-social"><button aria-label="Instagram">ig</button><button aria-label="LinkedIn">in</button><button aria-label="Facebook">f</button></div></div><div className="footer-links"><div><strong>Explore</strong><button onClick={() => goTo("specialists")}>Find a doctor</button><button onClick={() => goTo("destinations")}>Indian hospitals</button><button onClick={() => goTo("how-it-works")}>How it works</button></div><div><strong>For your care</strong><button onClick={() => openBooking(null)}>Save a request</button><button onClick={() => user ? setShowDashboard(true) : setModal({ type: "signin" })}>Patient dashboard</button><button onClick={() => goTo("about")}>Important information</button></div><div><strong>Admin</strong><button onClick={openAdmin}>Booking inbox</button><button onClick={() => openBooking(null)}>New request</button></div></div></div><div className="footer-bottom section-wrap"><span>© 2026 MediConnect Health, Inc.</span><span><button>Privacy</button><button>Terms</button><button><MapPin size={13} /> India · INR <ChevronDown size={13} /></button></span><span className="footer-made">India health directory <Heart size={12} fill="currentColor" /></span></div></footer>
 
       <AnimatePresence>
         {modal?.type === "booking" && <BookingModal key={`${modal.doctor?.id || "default"}-${modal.consultationType || "default"}`} doctor={modal.doctor} user={user} initialType={modal.consultationType} onClose={() => setModal(null)} onSave={saveAppointment} onViewDashboard={() => { setModal(null); setShowDashboard(true); }} />}
