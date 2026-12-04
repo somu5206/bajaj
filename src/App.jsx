@@ -342,7 +342,7 @@ function DoctorCard({ doctor, onBook, onVideo, onProfile }) {
   return (
     <article className="doctor-card">
       <div className={`doctor-image ${doctor.color}`}>
-        {doctor.image ? <img src={doctor.image} alt={`${doctor.name} portrait`} /> : <span className="doctor-initials" aria-hidden="true">{doctor.initials}</span>}
+        {doctor.image ? <img src={doctor.image} alt={doctor.imageAlt || `${doctor.name} portrait`} /> : <span className="doctor-initials" aria-hidden="true">{doctor.initials}</span>}
         <span className="doctor-verified"><Hospital size={14} /> Hospital listing</span>
         <button className="heart-button" aria-label={`Save ${doctor.name}`}><Heart size={17} /></button>
       </div>
@@ -357,6 +357,7 @@ function DoctorCard({ doctor, onBook, onVideo, onProfile }) {
             {doctor.qualification || doctor.position}
           </p>
         )}
+        {doctor.photoCredit && <small className="doctor-card-photo-credit">Photo: {doctor.photoCredit}</small>}
         <div className="doctor-hospital"><span><Hospital size={13} />{doctor.hospital}</span><strong>Confirm fee</strong></div>
         <button className="doctor-profile-link" type="button" onClick={() => onProfile(doctor)}>View profile on MediConnect <ArrowRight size={13} /></button>
         <div className="doctor-card-bottom">
@@ -381,7 +382,7 @@ function DoctorProfilePage({ doctor, onBack, onBook, onVideo }) {
             <div className="hospital-detail-copy">
               <span className="eyebrow">INDIAN DOCTOR PROFILE</span>
               <div className={`doctor-profile-photo ${doctor.color || ""}`}>
-                {doctor.image ? <img src={doctor.image} alt={`${doctor.name} portrait`} /> : <span>{doctor.initials}</span>}
+                {doctor.image ? <img src={doctor.image} alt={doctor.imageAlt || `${doctor.name} portrait`} /> : <span>{doctor.initials}</span>}
               </div>
               <h1>{doctor.name}</h1>
               <p>{doctor.specialty}</p>

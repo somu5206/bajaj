@@ -4,6 +4,8 @@ MediConnect is a React/Vite static site with an India-focused doctor and hospita
 
 Doctor profiles are limited to information verified in public hospital listings. Current AIIMS and Apollo Proton profiles and Tata Memorial faculty records are included; the AIIMS listing does not publish Dr. Nikhil Tandon's qualifications, so his hospital role is shown instead. Initials are used where an openly licensed, reusable doctor portrait was not confirmed. CMC Vellore has no individual doctor profile yet because its public department page does not identify a doctor with verifiable credentials.
 
+Dr. Nikhil Tandon's photo is bundled locally and credited on his profile: [President's Secretariat award photo](https://commons.wikimedia.org/wiki/File:The_President,_Smt._Pratibha_Devisingh_Patil_presented_Dr._B.C._Roy_National_Award_2005_to_Dr._Nikhil_Tandon,_at_Rashtrapati_Bhavan,_in_New_Delhi_on_July_01,_2008.jpg), Government Open Data License - India (GODL-India).
+
 Hospital photos are bundled locally and attributed on their detail pages:
 - [AIIMS New Delhi](https://commons.wikimedia.org/wiki/File:All_India_Institute_of_Medical_Science_New_Delhi_during_COVID-19_pandemic_in_Delhi_IMG_20210316_092102.jpg) by Sumita Roy Dutta (CC BY-SA 4.0).
 - [Medanta](https://commons.wikimedia.org/wiki/File:The_Prime_Minister,_Dr._Manmohan_Singh_and_the_Chairperson,_National_Advisory_Council,_Smt._Sonia_Gandhi_inquires_about_the_health_of_Shri_V.C._Shukla,_at_Medanta_Hospital,_in_Gurgaon,_Haryana_on_May_26,_2013.jpg) by the Prime Minister's Office, Government of India (GODL-India, 2013; cropped).

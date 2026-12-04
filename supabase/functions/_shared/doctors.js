@@ -8,6 +8,9 @@ export const doctors = [
     location: "New Delhi, India",
     hospital: "All India Institute of Medical Sciences, New Delhi",
     consultationFee: null,
+    image: "/images/doctor-nikhil-tandon.jpg",
+    imageAlt: "Dr. Nikhil Tandon at the 2008 B.C. Roy National Award presentation",
+    photoCredit: "President's Secretariat, Government of India · GODL-India · Wikimedia Commons",
     profileUrl:
       "https://www.aiims.edu/index.php/en/about-us/92-endocrinology-metabolism-diabetes/14186-dr-nikhil-tandon-endo",
     initials: "NT",
